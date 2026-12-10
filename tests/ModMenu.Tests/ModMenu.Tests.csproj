@@ -16,6 +16,8 @@
   <ItemGroup>
     <Compile Include="..\..\ModMenu\AutoPrice\PriceRule.cs" Link="Linked\PriceRule.cs" />
     <Compile Include="..\..\ModMenu\AutoPrice\PendingRequests.cs" Link="Linked\PendingRequests.cs" />
+    <Compile Include="..\..\ModMenu\AutoCheckout\ChangePlanner.cs" Link="Linked\ChangePlanner.cs" />
+    <Compile Include="..\..\ModMenu\AutoCheckout\ActionGate.cs" Link="Linked\ActionGate.cs" />
   </ItemGroup>
 
 </Project>
