@@ -38,7 +38,9 @@ namespace PcStoreModMenu
         {
             HandleInput();
 
-            if (IsOpen && CurrentPlayer() != captured)
+            // A destroyed player compares equal to null in Unity, so check captured on its own too.
+            bool playerGone = captured == null || CurrentPlayer() != captured;
+            if (IsOpen && playerGone)
             {
                 Close();
             }
@@ -89,7 +91,8 @@ namespace PcStoreModMenu
             var player = CurrentPlayer();
             if (player == null) return false;
 
-            bool otherUiOpen = PricePanel.ModalOpen || SettingsPanel.IsOpen;
+            // PricePanel does not take UI capture, so it is checked on its own.
+            bool otherUiOpen = PricePanel.ModalOpen || SettingsPanel.IsOpen || player.UiCaptured;
             bool playerBusy = player.InTerminalMode || player.InBenchMode || player.InCardEntry;
             return !otherUiOpen && !playerBusy;
         }
