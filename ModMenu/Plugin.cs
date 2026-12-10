@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BepInEx;
 using BepInEx.Logging;
+using PcStoreModMenu.AutoPrice;
 
 namespace PcStoreModMenu
 {
@@ -16,7 +17,7 @@ namespace PcStoreModMenu
         private void Awake()
         {
             Log = Logger;
-            MenuHost.Create(new List<IModFeature>());
+            MenuHost.Create(new List<IModFeature> { new AutoPriceFeature(Config) });
             Logger.LogInfo("Loaded. Press F1 in game to open the menu.");
         }
     }
