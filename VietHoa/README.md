@@ -1,70 +1,80 @@
-# Việt hóa PC Store Simulator Together
+# VietHoa: Vietnamese translation for PC Store Simulator Together
 
-Mod BepInEx thêm **Tiếng Việt** vào danh sách ngôn ngữ của game và dịch 4.937 dòng chữ
-trong bảng ngôn ngữ gốc (tiếng Anh) của game.
+A BepInEx mod that adds **Tiếng Việt** to the game's language list and translates all 4,937 strings of
+the game's built-in English locale table.
 
-## Yêu cầu
+## Requirements
 
-- PC Store Simulator Together (bản Steam)
-- BepInEx 5 đã cài trong thư mục game (đã có sẵn `BepInEx\core` và `winhttp.dll`)
+- PC Store Simulator Together (Steam)
+- BepInEx 5 installed in the game folder (`BepInEx\core` and `winhttp.dll` present)
 
-## Cài đặt
+## Install
 
-1. Chép `PCStoreVietHoa.dll` và `vi.tsv` (bản đã build) vào:
-
-   ```
-   <thư mục game>\BepInEx\plugins\PCStoreVietHoa\
-   ```
-
-   Trong thư mục phải có:
+1. Copy the built `PCStoreVietHoa.dll` and `vi.tsv` into:
 
    ```
-   PCStoreVietHoa.dll
-   vi.tsv
+   <game folder>\BepInEx\plugins\PCStoreVietHoa\
    ```
 
-2. Mở game, vào **Settings → Language**, chọn **Tiếng Việt**.
+2. Start the game, open **Settings > Language** and pick **Tiếng Việt**.
 
-Nếu Windows đang để ngôn ngữ Tiếng Việt, game sẽ tự chọn Tiếng Việt ở lần chạy đầu.
-Lựa chọn được lưu vào `PlayerPrefs` với khóa `PcStore.Locale`.
+If Windows is set to Vietnamese, the game picks Tiếng Việt automatically on first launch. The choice is
+stored in `PlayerPrefs` under the key `PcStore.Locale`.
 
-## Gỡ mod
+## Uninstall
 
-- Xóa thư mục `BepInEx\plugins\PCStoreVietHoa`.
-- Khi không còn mod, game tự quay về ngôn ngữ theo Windows (hoặc English). Muốn xóa hẳn
-  lựa chọn cũ thì xóa giá trị `PcStore.Locale` trong registry
+- Delete `BepInEx\plugins\PCStoreVietHoa`.
+- Without the mod the game falls back to the Windows language (or English). To clear the saved choice,
+  delete the `PcStore.Locale` value under
   `HKCU\Software\Sykes Games, Nightmare Studios\PC Store Simulator Together`.
 
-## Chỉnh sửa bản dịch
+## Editing the translation
 
-- `vi.tsv` là bảng dịch dạng `key<TAB>value`, mã hóa UTF-8.
-- Trong giá trị, `\n` là xuống dòng, `\t` là tab, `\\` là dấu gạch chéo ngược.
-- Mod ưu tiên đọc `vi.tsv` nằm cạnh `PCStoreVietHoa.dll`. Nếu không có, mod dùng bản
-  dịch nhúng sẵn trong DLL.
-- Sửa xong chỉ cần khởi động lại game, không cần build lại.
-- Giữ nguyên các placeholder `{0}`, `{1}`... như bản tiếng Anh. Dòng nào dùng placeholder
-  không có trong bản gốc (hoặc ngoặc nhọn lệch) sẽ bị mod bỏ qua, game hiện tiếng Anh cho
-  dòng đó và ghi cảnh báo vào `BepInEx\LogOutput.log`.
-- Giữ cả khoảng trắng/xuống dòng ở đầu và cuối câu: nhiều chuỗi được game ghép nối với nhau.
+- `vi.tsv` is a `key<TAB>value` table, UTF-8 without BOM, LF line endings, Unicode NFC.
+- In values, `\n` is a newline, `\t` a tab and `\\` a backslash.
+- The mod reads the `vi.tsv` next to `PCStoreVietHoa.dll` first and falls back to the copy embedded in
+  the DLL. After editing, just restart the game; no rebuild is needed.
+- Keep every value consistent with the English source:
+  - the same placeholders (`{0}`, `{1:N0}`...). A line whose placeholders do not exist in the English
+    string, or whose braces are unbalanced, is skipped: the game shows English for it and a warning is
+    written to `BepInEx\LogOutput.log`;
+  - the same rich-text tags `<...>` and the same number of `\n`;
+  - the same leading and trailing whitespace, because the game concatenates many `copy.*` strings;
+  - runs of two or more spaces used as separators, and key hints containing `{n}` such as `[{0}]`.
+- Keep fictional brand and product names (Sans, IronLine, Vyper, FrostCore, PulseX, Kryon...) and the
+  app names Tradeyard and Virus Remover untranslated.
 
-## Build từ mã nguồn
+### Glossary
 
-```powershell
-.\build.ps1
+| English | Tiếng Việt |
+| --- | --- |
+| bench / workbench | bàn làm việc |
+| checkout / till | quầy thu ngân |
+| trade-in | thu cũ |
+| Free build | Chế độ tự do |
+| Tech Support desk | quầy Hỗ trợ Kỹ thuật |
+| Workshop USB | USB xưởng |
+| Load test | Kiểm tra tải |
+| Tune | Tinh chỉnh |
+| milestone | cột mốc |
+| reputation | danh tiếng |
+| build sheet | bảng cấu hình |
+
+## Build from source
+
+```bat
+build.bat
 ```
 
-Script sẽ build rồi chép `PCStoreVietHoa.dll` và `vi.tsv` vào
-`BepInEx\plugins\PCStoreVietHoa\` của thư mục game (mặc định là thư mục cha hai cấp).
+The script builds the Release configuration and copies `PCStoreVietHoa.dll` and `vi.tsv` into
+`BepInEx\plugins\PCStoreVietHoa\` of the game folder (by default two levels above this folder; pass
+another game folder as the first argument).
 
-## Ghi chú
+## Notes
 
-- Bản dịch được dịch máy từ tiếng Anh của game, sau đó hiệu đính các thuật ngữ
-  phần cứng và giao diện chính (CPU, RAM, VGA, thu ngân, thu cũ, cột mốc...).
-  Bản 1.1.0 hiệu đính thêm khoảng 2.000 dòng: sửa lỗi dịch sai nghĩa (bench, drive,
-  side panel, Free build...), thống nhất thuật ngữ, giữ đúng khoảng trắng/xuống dòng
-  của các chuỗi ghép nối. Một số câu thoại dài vẫn có thể còn cứng.
-- Tên sản phẩm/thương hiệu hư cấu trong game (Sans, IronLine, Vyper, FrostCore,
-  PulseX, Kryon, Tradeyard...) được giữ nguyên.
-- Phần màn hình DreamOS (ứng dụng mẫu bên trong máy tính đồ chơi, nếu có) dùng hệ
-  thống ngôn ngữ riêng của DreamOS và không nằm trong bảng dịch này.
-- Mod chỉ thay đổi bảng chữ hiển thị, không sửa file game gốc.
+- The translation started as machine translation of the game's English text. Version 1.1.0 proofread
+  about 2,000 lines: wrong word senses (bench, drive, side panel, Free build...), consistent terminology,
+  and preserved whitespace in concatenated strings. Some long dialogue lines may still read stiffly.
+- The DreamOS screen (the sample app inside the toy computer, if present) has its own localization system
+  and is not covered by this table.
+- The mod only replaces displayed text; it does not modify any game files.

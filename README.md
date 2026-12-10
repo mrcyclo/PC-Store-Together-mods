@@ -1,32 +1,38 @@
 # PC Store Simulator Together - Mods
 
-Mã nguồn các mod BepInEx 5 cho PC Store Simulator Together.
+Source code for BepInEx 5 mods for PC Store Simulator Together.
 
-## Danh sách mod
+## Mods
 
-| Thư mục | Mô tả |
+| Folder | Description |
 | --- | --- |
-| [VietHoa](VietHoa/README.md) | Thêm Tiếng Việt vào danh sách ngôn ngữ của game |
+| [VietHoa](VietHoa/README.md) | Adds Vietnamese (Tiếng Việt) to the game's language list |
 
-## Cấu trúc
+## Layout
 
-Repo này nằm trong thư mục game, ví dụ:
+Clone this repo into the game folder as `mods_src`:
 
 ```
-<thư mục game>\
+<game folder>\
   BepInEx\
   PC Store Simulator Together_Data\
-  mods_src\          <- repo này
+  mods_src\          <- this repo
     VietHoa\
-    <mod khác>\
+    <other mods>\
 ```
 
-Mỗi mod là một thư mục riêng, có `.csproj` tham chiếu DLL của game và BepInEx qua đường dẫn
-tương đối `..\..\`. Vì vậy cần clone repo vào đúng vị trí `<thư mục game>\mods_src` để build.
+Each mod lives in its own folder with its own `.csproj`, `build.bat` and `README.md`. Projects reference
+the game and BepInEx assemblies through the relative path `..\..\`, so the repo must sit at
+`<game folder>\mods_src` to build.
 
-## Yêu cầu build
+## Requirements
 
-- .NET SDK (đã thử với .NET 10)
-- BepInEx 5 đã cài trong thư mục game
+- .NET SDK (tested with .NET 10)
+- BepInEx 5 installed in the game folder
 
-Xem README của từng mod để biết cách build và cài đặt.
+See each mod's README for build and install steps.
+
+## Contributing
+
+Pull requests are welcome. Target the `develop` branch, keep one logical change per commit, and write
+commit messages in English prefixed with the mod name, for example `VietHoa: fix trailing newlines`.

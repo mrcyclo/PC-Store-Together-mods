@@ -1,58 +1,60 @@
 # PC Store Simulator Together - Mods
 
-Repo chứa mã nguồn các mod BepInEx 5 cho game PC Store Simulator Together (Unity 6, Mono).
-Mỗi mod là một thư mục con riêng (hiện có `VietHoa/`), có `.csproj`, `build.ps1` và `README.md` riêng.
+Source code for BepInEx 5 mods for PC Store Simulator Together (Unity 6, Mono).
+Each mod is its own subfolder (currently `VietHoa/`) with its own `.csproj`, `build.bat` and `README.md`.
+Everything in the repo is written in English, except translation data such as `VietHoa/vi.tsv`.
 
-## Môi trường
-- Repo phải nằm tại `<thư mục game>\mods_src`: `.csproj` tham chiếu DLL qua `..\..\BepInEx\core\` và
-  `..\..\PC Store Simulator Together_Data\Managed\`.
-- Target `netstandard2.1`, build bằng .NET SDK. Mỗi mod có `build.ps1`: build Release rồi chép DLL
-  và file dữ liệu vào `BepInEx\plugins\<TênMod>\`.
-- Log khi chạy game: `..\BepInEx\LogOutput.log`.
-- Tra code game bằng `ilspycmd` trên `Assembly-CSharp.dll`, xuất ra thư mục tạm (không đưa vào repo).
-  Asset nằm gộp trong `data.unity3d`, đọc được bằng UnityPy.
-- Không sửa file gốc của game; mọi thay đổi đi qua Harmony patch hoặc dữ liệu của mod.
+## Environment
+- The repo must sit at `<game folder>\mods_src`: projects reference assemblies through
+  `..\..\BepInEx\core\` and `..\..\PC Store Simulator Together_Data\Managed\`.
+- Target `netstandard2.1`, build with the .NET SDK. Each mod's `build.bat` builds Release and copies the
+  DLL and data files into `BepInEx\plugins\<ModName>\`.
+- Runtime log: `..\BepInEx\LogOutput.log`.
+- Inspect game code with `ilspycmd` on `Assembly-CSharp.dll`, output to a temp folder (never into the repo).
+  Assets are packed in `data.unity3d` and can be read with UnityPy.
+- Never modify game files; all changes go through Harmony patches or the mod's own data.
 
-## Mod VietHoa
-- `vi.tsv`: `key<TAB>value`, UTF-8 không BOM, LF, Unicode NFC. Escape `\n`, `\t`, `\\`.
-- Bộ key phải khớp đúng bảng `Locale_en` của game. Mỗi giá trị giữ nguyên so với tiếng Anh:
-  placeholder `{0}`, thẻ `<...>`, số `\n`, khoảng trắng đầu/cuối (nhiều chuỗi `copy.*` được ghép nối),
-  cụm 2+ dấu cách làm phân cách, gợi ý phím có `{n}` như `[{0}]`.
-- Thuật ngữ cố định: bench/workbench = bàn làm việc, checkout = quầy thu ngân, trade-in = thu cũ,
-  Free build = Chế độ tự do, Tech Support = quầy Hỗ trợ Kỹ thuật, Workshop USB = USB xưởng,
-  Load test = Kiểm tra tải, Tune = Tinh chỉnh. Giữ nguyên tên thương hiệu, tên sản phẩm, tên app
-  Tradeyard và Virus Remover.
-- Đổi hành vi hoặc dữ liệu đáng kể thì tăng `Version` ở cả `Plugin.cs` và `.csproj`.
+## VietHoa mod
+- `vi.tsv`: `key<TAB>value`, UTF-8 without BOM, LF, Unicode NFC, escapes `\n`, `\t`, `\\`.
+- The key set must match the game's `Locale_en` table exactly. Every value keeps, relative to English:
+  placeholders `{0}`, tags `<...>`, the number of `\n`, leading and trailing whitespace (many `copy.*`
+  strings are concatenated), runs of 2+ spaces used as separators, and key hints with `{n}` such as `[{0}]`.
+- Follow the glossary in `VietHoa/README.md`.
+- Bump `Version` in both `Plugin.cs` and the `.csproj` for notable behavior or data changes.
 
-## Quy trình làm việc
-Dùng skill superpowers phù hợp, với các điều chỉnh sau (ưu tiên hơn skill):
-- **Spec:** viết file thiết kế nhưng không chờ duyệt. Chỉ hỏi khi lệch điều đã thống nhất hoặc có
-  đánh đổi không tự quyết được, và chỉ nêu đúng các điểm đó.
-- **Plan:** viết file plan; trong chat chỉ tóm tắt (mục tiêu, bước chính, file sẽ sửa, rủi ro) và chờ duyệt.
-  Duyệt xong thì tự chọn cách thực thi, không hỏi lại.
-- **Việc nhỏ** (vài dòng, cấu hình, lỗi rõ nguyên nhân): làm luôn, bỏ qua spec và plan.
-- **Test:** chỉ viết cho logic thuần (ví dụ parse/kiểm tra `vi.tsv`). Không ép test code cần chạy trong game.
-- **Bug:** luôn tìm nguyên nhân gốc trước khi sửa.
+## Workflow
+Use the matching superpowers skill, with these overrides (they take precedence over the skill):
+- **Spec:** write the design file but do not wait for approval. Ask only when it departs from what was
+  agreed or has a trade-off you cannot decide, and ask about those points only.
+- **Plan:** write the plan file; in chat show only a summary (goal, main steps, files to change, risks)
+  and wait for approval. After approval, pick the execution approach yourself without asking again.
+- **Small tasks** (a few lines, config, a bug with an obvious cause): just do them, no spec or plan.
+- **Tests:** only for pure logic (for example parsing or validating `vi.tsv`). Do not force tests for code
+  that only runs inside the game.
+- **Bugs:** always find the root cause before fixing.
 
 ## Git
-- Nhánh mặc định là `develop`. Làm trên nhánh hiện tại, không tạo nhánh mới nếu tôi không yêu cầu.
-- **Không push khi tôi chưa cho phép.** Không force push, không rebase lịch sử đã có.
-- Được tự commit. Mỗi commit một thay đổi logic, nên dưới khoảng 150 dòng (trừ dữ liệu như `vi.tsv`).
-  Tách riêng refactor/format, logic, test, cấu hình. Xong việc thì liệt kê các commit đã tạo.
-- Commit message tiếng Anh, dưới 100 ký tự; nên có tiền tố tên mod, ví dụ `VietHoa: fix trailing newlines`.
+- Default branch is `develop`. Work on the current branch; do not create branches unless asked.
+- **Never push without permission.** No force push, no rewriting existing history.
+- Commit without asking. One logical change per commit, ideally under ~150 changed lines (data files such
+  as `vi.tsv` excepted). Keep refactors/formatting, logic, tests and config in separate commits. When done,
+  list the commits created.
+- Commit messages in English, under 100 characters, prefixed with the mod name when it applies, for
+  example `VietHoa: fix trailing newlines`.
 
-## Trình bày
-- Không bao giờ dùng em dash (U+2014) ở bất kỳ đâu: code, dữ liệu, comment, commit, chat.
-- Thiếu thông tin thì bỏ hẳn, không điền "-", "N/A" hay placeholder.
+## Writing
+- Never use the em dash (U+2014) anywhere: code, data, comments, commits, chat.
+- If a value or piece of information is missing, leave it out; do not write "-", "N/A" or placeholders.
 
-## Code style (C#)
-- Guard clause đầu hàm, để luồng chính nằm phẳng phía dưới.
-- Thân `if`/`else`/`while`/`for`/`foreach` luôn có `{ }`. Ngoại lệ: thân chỉ có `return`, `break`,
-  `continue` hoặc `throw` thì viết một dòng: `if (id <= 0) throw new ArgumentOutOfRangeException(nameof(id));`
-- Điều kiện phức tạp: tách thành guard clause, biến boolean có tên hoặc method riêng; bắt buộc khi có từ
-  khoảng năm điều kiện hoặc `&&`/`||` lồng nhiều tầng.
-- Điều kiện từ ba `&&`/`||` trở lên hoặc quá dài: mỗi toán hạng một dòng, toán tử ở đầu dòng, `)` đóng
-  trên dòng riêng; trộn `&&` với `||` thì bọc từng nhóm trong `( )`.
+## C# code style
+- Guard clauses at the top of a method so the main flow stays flat.
+- Always use `{ }` for `if`/`else`/`while`/`for`/`foreach` bodies. Exception: a body that is only
+  `return`, `break`, `continue` or `throw` may stay on one line:
+  `if (id <= 0) throw new ArgumentOutOfRangeException(nameof(id));`
+- Complex conditions: extract guard clauses, named booleans or methods; mandatory from about five
+  conditions or deeply nested `&&`/`||`.
+- Three or more `&&`/`||`, or a long line: one operand per line, operator at the start of the line,
+  closing `)` on its own line; wrap each group in `( )` when mixing `&&` and `||`.
 
 ```csharp
 if (
@@ -65,10 +67,11 @@ if (
 }
 ```
 
-- Tham số nhiều dòng: `)` đóng trên dòng riêng, cùng mức thụt với dòng mở; lời gọi nối tiếp đặt sau `)`.
-- Luôn ghi rõ access modifier (`public`, `private`, `internal`...) cho method, field, property, hằng.
-- Comment càng ít càng tốt: chỉ giải thích lý do code không tự thể hiện (hành vi của game, định dạng
-  dữ liệu, workaround). Theo ngôn ngữ comment sẵn có trong file. Không comment lịch sử thay đổi, không
-  chia vùng bằng comment, không để code chết, chỉ viết TODO khi tôi yêu cầu. Sửa code thì sửa comment đi kèm.
-- Dùng một dòng trống tách các đoạn logic (kiểm tra, chuẩn bị, xử lý, trả kết quả) và quanh khối nhiều dòng;
-  không để dòng trống ngay sau `{`, trước `}`, hoặc hai dòng trống liên tiếp.
+- Multi-line arguments: closing `)` on its own line, aligned with the opening line; chained calls go after it.
+- Always write explicit access modifiers (`public`, `private`, `internal`...) on methods, fields,
+  properties and constants.
+- Comments: as few as possible, in English. Only explain what the code cannot say (game behavior, data
+  formats, workarounds). No change history, no region dividers, no commented-out code, TODOs only when
+  asked. Update comments together with the code.
+- Use one blank line between logical sections (validate, prepare, process, return) and around multi-line
+  blocks; no blank line right after `{` or before `}`, never two blank lines in a row.
