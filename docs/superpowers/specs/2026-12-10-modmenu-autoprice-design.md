@@ -104,3 +104,18 @@ The menu is meant to host more features later, so it is built as a small host pl
 - Whether floor displays and peg walls are `ShelfUnit`s; if some retail fixtures use another class, list them
   in the README as not covered rather than widening scope.
 - Exact assembly references needed to compile (Fusion, Input System, IMGUI module).
+
+## Revision 1: game-style menu (2026-12-10)
+The IMGUI window was hard to read. The menu is rebuilt with uGUI in the style of the game's Settings window
+(`PcStore.Frontend.SettingsPanel`), reusing its public helpers (`Rect`, `Fill`, `Paint`, `Label`,
+`MakeButton`, colors `Ink`, `Surface`, `Accent`, `Foreground`, `Muted`) and copying its private ones
+(rounded faces via `ShopStyle.Surface`, button styling, chevrons, slider parts, paper colors).
+- Layout matches Settings: 1440x900 panel on a 1600x1000 reference canvas, sidebar with "Mod Menu" and one
+  tab per feature, section title and description, a paper sheet with rows, footer with "Done".
+- Features describe their rows through `SettingsSheet` (Heading, Toggle, Slider, Info, ActionRow, Hint);
+  row values are bound to functions and refreshed every frame while the menu is open.
+- Every feature tab starts with an "Enabled" On/Off row added by the host.
+- Auto Price markup is a slider with step arrows (step 5), so no free text input is needed.
+- Fixes from the first review: tick errors are logged once per feature; unrelated purchase rejections are
+  ignored unless a price request is still fresh; a host-side "list full" also pauses; Apply to all keeps
+  going past a full list; switching the feature off and on clears the pause.
