@@ -119,3 +119,10 @@ The IMGUI window was hard to read. The menu is rebuilt with uGUI in the style of
 - Fixes from the first review: tick errors are logged once per feature; unrelated purchase rejections are
   ignored unless a price request is still fresh; a host-side "list full" also pauses; Apply to all keeps
   going past a full list; switching the feature off and on clears the pause.
+
+## Revision 2: pause while open (2026-12-10)
+Opening the menu pauses the game the same way the game's own Esc menu does: in a solo session only
+(`NetworkRunner.SinglePlayerPause` and `Time.timeScale = 0`, through `StoreCareerHud.SetSoloPause`); co-op keeps
+running, as it does for the game's menu. A Harmony prefix on `StoreCareerHud.UpdateSoloPause`, which the HUD
+calls every frame, decides the pause while the menu is open and hands control back when it closes. If a game
+update renames the private members involved, the patch is skipped with a warning.

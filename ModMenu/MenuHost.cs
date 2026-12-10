@@ -18,6 +18,8 @@ namespace PcStoreModMenu
         private MenuView view;
         private PlayerController captured;
 
+        public static bool AnyOpen { get; private set; }
+
         public bool IsOpen { get; private set; }
 
         public static MenuHost Create(IReadOnlyList<IModFeature> features)
@@ -107,6 +109,7 @@ namespace PcStoreModMenu
             captured = CurrentPlayer();
             captured.SetUiCapture(this, true);
             IsOpen = true;
+            AnyOpen = true;
             view.Show();
         }
 
@@ -114,6 +117,7 @@ namespace PcStoreModMenu
         {
             SettingsPanel.ConsumeInput();
             IsOpen = false;
+            AnyOpen = false;
             view.Hide();
             ReleaseCapture();
         }
@@ -130,6 +134,7 @@ namespace PcStoreModMenu
 
         private void OnDestroy()
         {
+            AnyOpen = false;
             ReleaseCapture();
         }
 
