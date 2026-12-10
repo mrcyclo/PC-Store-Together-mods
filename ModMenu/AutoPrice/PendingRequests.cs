@@ -21,6 +21,16 @@ namespace PcStoreModMenu.AutoPrice
             return markedAt.TryGetValue(partId, out var at) && now - at < timeoutSeconds;
         }
 
+        public bool AnyPending(float now)
+        {
+            foreach (var at in markedAt.Values)
+            {
+                if (now - at < timeoutSeconds) return true;
+            }
+
+            return false;
+        }
+
         public void Mark(int partId, float now)
         {
             markedAt[partId] = now;

@@ -17,6 +17,18 @@ namespace ModMenu.Tests
         }
 
         [Fact]
+        public void AnyPending_IgnoresExpiredEntries()
+        {
+            var pending = new PendingRequests(5f);
+            Assert.False(pending.AnyPending(0f));
+
+            pending.Mark(42, 0f);
+
+            Assert.True(pending.AnyPending(4.9f));
+            Assert.False(pending.AnyPending(5f));
+        }
+
+        [Fact]
         public void Resolve_RemovesDoneEntries_AndClearEmpties()
         {
             var pending = new PendingRequests(5f);
