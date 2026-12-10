@@ -59,9 +59,12 @@ namespace PcStoreModMenu.AutoPrice
 
         public void Tick()
         {
-            if (!ScanIfDue() || paused) return;
-
             float now = Time.unscaledTime;
+            if (now < nextScan || !TryGetShop()) return;
+
+            Scan(now);
+            if (paused) return;
+
             foreach (var product in onShelves)
             {
                 if (shop.HasCustomPrice(product.partId) || pending.IsPending(product.partId, now)) continue;
@@ -158,10 +161,10 @@ namespace PcStoreModMenu.AutoPrice
         }
 
         // Returns true when a request was sent. A full price list sets paused so the automatic scan stops.
+        // A refused product is not marked pending, so the next scan (one second later) checks it again.
         private bool TryRequest(PartDefinition product, float now)
         {
             int cents = RulePrice(product);
-            pending.Mark(product.partId, now);
             if (!shop.ValidateSetPrice(product.partId, cents, out var reason))
             {
                 lastReason = Loc.ResolvePriceMessage(reason);
@@ -170,6 +173,7 @@ namespace PcStoreModMenu.AutoPrice
             }
 
             shop.RequestSetPrice(product.partId, cents);
+            pending.Mark(product.partId, now);
             return true;
         }
 
@@ -190,8 +194,16 @@ namespace PcStoreModMenu.AutoPrice
             if (!TryGetShop()) return false;
 
             float now = Time.unscaledTime;
-            if (!force && now < nextScan) return true;
+            if (force || now >= nextScan)
+            {
+                Scan(now);
+            }
 
+            return true;
+        }
+
+        private void Scan(float now)
+        {
             nextScan = now + ScanIntervalSeconds;
             CollectOnShelves();
             pending.Resolve(shop.HasCustomPrice);
@@ -204,8 +216,6 @@ namespace PcStoreModMenu.AutoPrice
                     unpricedCount++;
                 }
             }
-
-            return true;
         }
 
         private bool TryGetShop()
@@ -244,6 +254,7 @@ namespace PcStoreModMenu.AutoPrice
         // The event is shared with stock orders and other purchases; only count it while a price request is fresh.
         private void OnRejected(string message)
         {
+            pending.Resolve(shop.HasCustomPrice);
             if (!pending.AnyPending(Time.unscaledTime)) return;
 
             lastReason = message;
