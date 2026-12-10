@@ -31,8 +31,3 @@ the game and BepInEx assemblies through the relative path `..\..\`, so the repo 
 - BepInEx 5 installed in the game folder
 
 See each mod's README for build and install steps.
-
-## Contributing
-
-Pull requests are welcome. Target the `develop` branch, keep one logical change per commit, and write
-commit messages in English prefixed with the mod name, for example `VietHoa: fix trailing newlines`.
