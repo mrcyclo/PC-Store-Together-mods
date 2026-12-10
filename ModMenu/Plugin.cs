@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BepInEx;
 using BepInEx.Logging;
 
@@ -15,7 +16,8 @@ namespace PcStoreModMenu
         private void Awake()
         {
             Log = Logger;
-            Logger.LogInfo("Loaded");
+            MenuHost.Create(new List<IModFeature>());
+            Logger.LogInfo("Loaded. Press F1 in game to open the menu.");
         }
     }
 }
