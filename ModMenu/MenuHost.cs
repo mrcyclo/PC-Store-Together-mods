@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using PcStore.Frontend;
 using PcStore.Player;
 using PcStore.Shop;
+using PcStoreModMenu.Ui;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -12,13 +13,10 @@ namespace PcStoreModMenu
     [DefaultExecutionOrder(-1000)]
     public sealed class MenuHost : MonoBehaviour
     {
-        private const int WindowId = 0x4D4D454E;
-
-        private readonly HashSet<IModFeature> failingTick = new HashSet<IModFeature>();
-        private readonly HashSet<IModFeature> failingDraw = new HashSet<IModFeature>();
+        private readonly HashSet<IModFeature> reportedErrors = new HashSet<IModFeature>();
         private IReadOnlyList<IModFeature> features;
+        private MenuView view;
         private PlayerController captured;
-        private Rect windowRect = new Rect(40f, 40f, 420f, 0f);
 
         public bool IsOpen { get; private set; }
 
@@ -31,6 +29,7 @@ namespace PcStoreModMenu
 
             var host = go.AddComponent<MenuHost>();
             host.features = features;
+            host.view = new MenuView(go.transform, features, host.Close);
             return host;
         }
 
@@ -49,8 +48,13 @@ namespace PcStoreModMenu
             {
                 if (feature.Enabled.Value)
                 {
-                    Guard(failingTick, feature, feature.Tick);
+                    TickSafely(feature);
                 }
+            }
+
+            if (IsOpen)
+            {
+                view.Refresh();
             }
         }
 
@@ -102,11 +106,13 @@ namespace PcStoreModMenu
             captured = CurrentPlayer();
             captured.SetUiCapture(this, true);
             IsOpen = true;
+            view.Show();
         }
 
         private void Close()
         {
             IsOpen = false;
+            view.Hide();
             ReleaseCapture();
         }
 
@@ -125,44 +131,18 @@ namespace PcStoreModMenu
             ReleaseCapture();
         }
 
-        private void OnGUI()
-        {
-            if (!IsOpen) return;
-
-            windowRect = GUILayout.Window(WindowId, windowRect, DrawWindow, "Mod Menu (F1)", GUILayout.Width(windowRect.width));
-        }
-
-        private void DrawWindow(int id)
-        {
-            foreach (var feature in features)
-            {
-                feature.Enabled.Value = GUILayout.Toggle(feature.Enabled.Value, " " + feature.Title);
-                if (feature.Enabled.Value)
-                {
-                    GUILayout.BeginVertical(GUI.skin.box);
-                    Guard(failingDraw, feature, feature.DrawSettings);
-                    GUILayout.EndVertical();
-                }
-
-                GUILayout.Space(6f);
-            }
-
-            GUILayout.Label("F1 or Esc to close");
-            GUI.DragWindow();
-        }
-
-        private static void Guard(HashSet<IModFeature> failing, IModFeature feature, Action action)
+        // Logs only the first failure of each feature so a broken tick does not flood the log.
+        private void TickSafely(IModFeature feature)
         {
             try
             {
-                action();
-                failing.Remove(feature);
+                feature.Tick();
             }
             catch (Exception e)
             {
-                if (failing.Add(feature))
+                if (reportedErrors.Add(feature))
                 {
-                    ModMenuPlugin.Log.LogError($"{feature.Title} failed: {e}");
+                    ModMenuPlugin.Log.LogError($"{feature.Title} failed (further errors are not logged): {e}");
                 }
             }
         }

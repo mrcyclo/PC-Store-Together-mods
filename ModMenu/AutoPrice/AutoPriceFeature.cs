@@ -4,6 +4,7 @@ using PcStore.Localization;
 using PcStore.Parts;
 using PcStore.Shop;
 using PcStore.World;
+using PcStoreModMenu.Ui;
 using UnityEngine;
 
 namespace PcStoreModMenu.AutoPrice
@@ -27,7 +28,6 @@ namespace PcStoreModMenu.AutoPrice
         private ShopProgress shop;
         private float nextScan;
         private bool paused;
-        private string markupText;
         private int unpricedCount;
         private string lastReason;
         private string lastApply;
@@ -46,36 +46,22 @@ namespace PcStoreModMenu.AutoPrice
             );
             roundUp = config.Bind(Section, "RoundUp", false, "Round prices up to a whole dollar.");
 
-            markupText = markupPercent.Value.ToString();
+            Enabled.SettingChanged += (sender, args) => Unpause();
             markupPercent.SettingChanged += (sender, args) => Unpause();
             roundUp.SettingChanged += (sender, args) => Unpause();
         }
 
         public string Title => "Auto Price";
 
+        public string Description => "Give products on your shelves a price automatically, using the same options as the price tag.";
+
         public ConfigEntry<bool> Enabled { get; }
 
         public void Tick()
         {
+            if (!ScanIfDue() || paused) return;
+
             float now = Time.unscaledTime;
-            if (now < nextScan) return;
-
-            nextScan = now + ScanIntervalSeconds;
-            if (!TryGetShop()) return;
-
-            CollectOnShelves();
-            pending.Resolve(shop.HasCustomPrice);
-            unpricedCount = 0;
-            foreach (var product in onShelves)
-            {
-                if (!shop.HasCustomPrice(product.partId))
-                {
-                    unpricedCount++;
-                }
-            }
-
-            if (paused) return;
-
             foreach (var product in onShelves)
             {
                 if (shop.HasCustomPrice(product.partId) || pending.IsPending(product.partId, now)) continue;
@@ -85,110 +71,105 @@ namespace PcStoreModMenu.AutoPrice
             }
         }
 
-        public void DrawSettings()
+        public void BuildSettings(SettingsSheet sheet)
         {
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Markup %", GUILayout.Width(80f));
-            if (GUILayout.Button("-" + MarkupStep, GUILayout.Width(40f)))
-            {
-                SetMarkup(markupPercent.Value - MarkupStep);
-            }
+            sheet.Heading("Pricing rule");
+            sheet.Slider(
+                "Markup over market price",
+                PriceRule.MinMarkup,
+                PriceRule.MaxMarkup,
+                MarkupStep,
+                () => markupPercent.Value,
+                value => markupPercent.Value = value,
+                value => (value > 0 ? "+" : "") + value + "%"
+            );
+            sheet.Toggle("Round up to a whole dollar", () => roundUp.Value, value => roundUp.Value = value);
+            sheet.Info("Example", ExampleText);
 
-            string typed = GUILayout.TextField(markupText, 5, GUILayout.Width(60f));
-            if (typed != markupText)
-            {
-                markupText = typed;
-                if (int.TryParse(typed, out var value))
-                {
-                    markupPercent.Value = Mathf.Clamp(value, PriceRule.MinMarkup, PriceRule.MaxMarkup);
-                }
-            }
-
-            if (GUILayout.Button("+" + MarkupStep, GUILayout.Width(40f)))
-            {
-                SetMarkup(markupPercent.Value + MarkupStep);
-            }
-
-            GUILayout.EndHorizontal();
-
-            roundUp.Value = GUILayout.Toggle(roundUp.Value, " Round up to a whole dollar");
-
-            int example = PriceRule.Compute(PreviewBaseCents, markupPercent.Value, roundUp.Value);
-            GUILayout.Label($"Example: {CommerceText.Money(PreviewBaseCents)} -> {CommerceText.Money(example)}");
-
-            if (GUILayout.Button("Apply to all products on shelves"))
-            {
-                ApplyToAll();
-            }
-
-            GUILayout.Label(StatusText());
+            sheet.Heading("Products on shelves");
+            sheet.ActionRow("Apply", ShelfText, "Apply to all", ApplyToAll);
+            sheet.Hint("Auto price status", StatusText, 88f);
         }
 
-        private void SetMarkup(int value)
+        private string ExampleText()
         {
-            markupPercent.Value = Mathf.Clamp(value, PriceRule.MinMarkup, PriceRule.MaxMarkup);
-            markupText = markupPercent.Value.ToString();
+            int example = PriceRule.Compute(PreviewBaseCents, markupPercent.Value, roundUp.Value);
+            return $"{CommerceText.Money(PreviewBaseCents)}  >  {CommerceText.Money(example)}";
+        }
+
+        private string ShelfText()
+        {
+            if (!ScanIfDue()) return "Waiting for the shop to load";
+
+            return $"{onShelves.Count} products, {unpricedCount} without a price";
         }
 
         private string StatusText()
         {
-            if (shop == null) return "Waiting for the shop to load.";
+            var lines = new List<string>
+            {
+                "New products get a price automatically. Apply to all also changes prices you set yourself.",
+            };
 
-            string status = $"On shelves: {onShelves.Count} products, {unpricedCount} without a price.";
             if (lastApply != null)
             {
-                status += "\n" + lastApply;
+                lines.Add(lastApply);
             }
 
             if (paused)
             {
-                status += "\nPaused: the shop's price list is full. Change a setting or press Apply to retry.";
+                lines.Add("Paused: the shop's price list is full. Change a setting or press Apply to all to retry.");
             }
             else if (lastReason != null)
             {
-                status += "\nLast refusal: " + lastReason;
+                lines.Add("Last refusal: " + lastReason);
             }
 
-            return status;
+            return string.Join("\n", lines);
         }
 
         private void ApplyToAll()
         {
-            if (!TryGetShop()) return;
+            if (!ScanIfDue(force: true)) return;
 
             Unpause();
-            CollectOnShelves();
             float now = Time.unscaledTime;
             int sent = 0;
+            int refused = 0;
             foreach (var product in onShelves)
             {
                 int cents = RulePrice(product);
                 if (shop.TryGetPrice(product.partId, out var current) && current == cents) continue;
+
+                // Keep going when the list is full: products that already have a price can still change.
                 if (TryRequest(product, now))
                 {
                     sent++;
                 }
-
-                if (paused) break;
+                else
+                {
+                    refused++;
+                }
             }
 
-            lastApply = $"Apply: {sent} prices changed.";
+            lastApply = refused == 0
+                ? $"Apply to all: {sent} prices changed."
+                : $"Apply to all: {sent} prices changed, {refused} refused.";
         }
 
-        // Returns true when a request was sent. A full price list sets paused so callers stop this round.
+        // Returns true when a request was sent. A full price list sets paused so the automatic scan stops.
         private bool TryRequest(PartDefinition product, float now)
         {
             int cents = RulePrice(product);
+            pending.Mark(product.partId, now);
             if (!shop.ValidateSetPrice(product.partId, cents, out var reason))
             {
                 lastReason = Loc.ResolvePriceMessage(reason);
-                paused = reason == PriceListFull;
-                pending.Mark(product.partId, now);
+                paused |= reason == PriceListFull;
                 return false;
             }
 
             shop.RequestSetPrice(product.partId, cents);
-            pending.Mark(product.partId, now);
             return true;
         }
 
@@ -201,6 +182,30 @@ namespace PcStoreModMenu.AutoPrice
         {
             paused = false;
             lastReason = null;
+        }
+
+        // Rescans the shelves at most once per interval. Returns false while the shop is not usable.
+        private bool ScanIfDue(bool force = false)
+        {
+            if (!TryGetShop()) return false;
+
+            float now = Time.unscaledTime;
+            if (!force && now < nextScan) return true;
+
+            nextScan = now + ScanIntervalSeconds;
+            CollectOnShelves();
+            pending.Resolve(shop.HasCustomPrice);
+
+            unpricedCount = 0;
+            foreach (var product in onShelves)
+            {
+                if (!shop.HasCustomPrice(product.partId))
+                {
+                    unpricedCount++;
+                }
+            }
+
+            return true;
         }
 
         private bool TryGetShop()
@@ -226,20 +231,23 @@ namespace PcStoreModMenu.AutoPrice
             pending.Clear();
             onShelves.Clear();
             unpricedCount = 0;
+            nextScan = 0f;
             lastApply = null;
             Unpause();
+
             if (shop != null)
             {
                 shop.PurchaseRejected += OnRejected;
             }
         }
 
+        // The event is shared with stock orders and other purchases; only count it while a price request is fresh.
         private void OnRejected(string message)
         {
-            if (pending.Count > 0)
-            {
-                lastReason = message;
-            }
+            if (!pending.AnyPending(Time.unscaledTime)) return;
+
+            lastReason = message;
+            paused |= message == Loc.ResolvePriceMessage(PriceListFull);
         }
 
         private void CollectOnShelves()

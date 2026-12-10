@@ -1,4 +1,5 @@
 using BepInEx.Configuration;
+using PcStoreModMenu.Ui;
 
 namespace PcStoreModMenu
 {
@@ -6,12 +7,14 @@ namespace PcStoreModMenu
     {
         string Title { get; }
 
+        string Description { get; }
+
         ConfigEntry<bool> Enabled { get; }
 
         // Called every frame while the feature is enabled, also when the menu is closed.
         void Tick();
 
-        // Called inside the menu window's GUILayout area while the feature is enabled.
-        void DrawSettings();
+        // Adds the feature's rows below the Enabled row each time its tab is shown.
+        void BuildSettings(SettingsSheet sheet);
     }
 }

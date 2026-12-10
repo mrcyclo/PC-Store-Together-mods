@@ -19,11 +19,12 @@ To uninstall, delete that folder.
 
 ## Using the menu
 
-- Press **F1** in the shop to open the menu, **F1** or **Esc** to close it. While it is open the cursor is
-  free and your character does not move.
+- Press **F1** in the shop to open the menu; **F1**, **Esc** or **Done** closes it. While it is open the
+  cursor is free and your character does not move.
+- The menu looks like the game's Settings window: each feature has a tab on the left.
 - F1 does nothing while another window is open (a price dialog, the shop computer, a bench, the card
   reader, settings).
-- Each feature has a switch; its settings show below it while it is on.
+- Each feature's tab starts with an **Enabled** switch, followed by its settings.
 - Settings are saved in `BepInEx\config\pcstore.together.modmenu.cfg`.
 
 ## Features
@@ -34,7 +35,7 @@ Prices products on shelves for you, using the same options as the game's price d
 
 - **Automatic:** about once a second, any product on a shelf that has no price yet gets one. Prices you set
   yourself are never changed automatically.
-- **Markup %:** added to the market price, from -50 to 500. `0` means market price.
+- **Markup over market price:** a slider from -50% to +500% in steps of 5. `0%` means market price.
 - **Round up:** rounds the result up to a whole dollar, like the dialog's Round up button.
 - **Apply to all products on shelves:** sets every product currently on shelves to the current rule,
   including ones you priced yourself. This is the only action that overwrites existing prices.
