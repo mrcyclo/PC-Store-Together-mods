@@ -25,7 +25,8 @@ To uninstall, delete that folder.
 - Like the game's own Esc menu, it pauses the game in a solo session. In co-op the shop keeps running.
 - F1 does nothing while another window is open (a price dialog, the shop computer, a bench, the card
   reader, settings).
-- Each feature's tab starts with an **Enabled** switch, followed by its settings.
+- Each feature's tab starts with an **Enabled** switch, followed by its settings. Every feature is off
+  until you switch it on.
 - Settings are saved in `BepInEx\config\pcstore.together.modmenu.cfg`.
 
 ## Features

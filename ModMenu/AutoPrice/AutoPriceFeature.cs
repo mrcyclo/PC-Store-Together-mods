@@ -34,7 +34,7 @@ namespace PcStoreModMenu.AutoPrice
 
         public AutoPriceFeature(ConfigFile config)
         {
-            Enabled = config.Bind(Section, "Enabled", true, "Price unpriced products on shelves automatically.");
+            Enabled = config.Bind(Section, "Enabled", false, "Price unpriced products on shelves automatically.");
             markupPercent = config.Bind(
                 Section,
                 "MarkupPercent",

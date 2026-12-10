@@ -83,7 +83,7 @@ The menu is meant to host more features later, so it is built as a small host pl
 - Settings use BepInEx `ConfigFile` (`BepInEx/config/pcstore.together.modmenu.cfg`), one section per feature.
 
 ### Auto Price feature
-- Settings: `Enabled` (default true), `MarkupPercent` (int, default 0, range -50..500),
+- Settings: `Enabled` (default false: every feature starts off), `MarkupPercent` (int, default 0, range -50..500),
   `RoundUp` (bool, default false). Menu controls: enable toggle, markup with -5/+5 buttons and a text field,
   Round up toggle, a preview line ("Example: $120.00 -> $132.00"), and the "Apply to all products on
   shelves" button. A status line shows products on shelves, how many are unpriced, and the last rejection.

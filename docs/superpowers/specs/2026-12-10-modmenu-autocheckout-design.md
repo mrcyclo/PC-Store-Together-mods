@@ -6,7 +6,7 @@ either counts out change note by note or types the total on the card terminal, a
 Only scanning needs judgment; the rest is repetitive. Auto Checkout does everything after the last scan.
 
 ## Goals
-- A new Mod Menu feature "Auto Checkout" (its own tab), enabled by default, with three switches, all on by
+- A new Mod Menu feature "Auto Checkout" (its own tab), off by default (switch it on in the menu), with three switches, all on by
   default:
   - **Choose Cash or Card** once every item is scanned (the step the user explicitly asked to automate).
   - **Give change** for cash payments, then complete the sale.

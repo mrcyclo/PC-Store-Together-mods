@@ -32,7 +32,7 @@ namespace PcStoreModMenu.AutoCheckout
 
         public AutoCheckoutFeature(ConfigFile config)
         {
-            Enabled = config.Bind(Section, "Enabled", true, "Finish sales at your register after the last scan.");
+            Enabled = config.Bind(Section, "Enabled", false, "Finish sales at your register after the last scan.");
             autoAccept = config.Bind(Section, "AutoAccept", true, "Press Cash or Card once every item is scanned.");
             autoCash = config.Bind(Section, "AutoCash", true, "Give change for cash payments and complete the sale.");
             autoCard = config.Bind(Section, "AutoCard", true, "Enter the card amount and complete the sale.");
