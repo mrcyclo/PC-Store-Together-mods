@@ -11,13 +11,20 @@ namespace PcStoreModMenu.AutoCheckout
     public sealed class AutoCheckoutFeature : IModFeature
     {
         private const string Section = "AutoCheckout";
-        private const float WaitSeconds = 1f;
+        private const float WaitSeconds = 2f;
+
+        // Giving change waits for the register's change count to move, not for Version, so a slow client never
+        // sends a second piece for the same amount. The long timeout only unsticks a request the host dropped.
+        private const float ChangeWaitSeconds = 10f;
 
         private readonly ConfigEntry<bool> autoAccept;
         private readonly ConfigEntry<bool> autoCash;
         private readonly ConfigEntry<bool> autoCard;
         private readonly ActionGate gate = new ActionGate(WaitSeconds);
+        private readonly ActionGate changeGate = new ActionGate(ChangeWaitSeconds);
         private readonly HashSet<int> actedOn = new HashSet<int>();
+        private readonly HashSet<int> accepted = new HashSet<int>();
+        private readonly Dictionary<int, int> customerByRegister = new Dictionary<int, int>();
         private readonly List<Piece> pieces = new List<Piece>();
 
         private int salesFinished;
@@ -42,18 +49,25 @@ namespace PcStoreModMenu.AutoCheckout
             float now = Time.unscaledTime;
             foreach (var register in CheckoutRegister.All())
             {
-                if (!IsMine(register, out var local)) continue;
+                if (!TryGetLocal(register, out var local)) continue;
 
                 int key = unchecked((int)register.Object.Id.Raw);
-                CountFinished(register, key);
-                if (!gate.CanAct(key, register.Version, now)) continue;
+                TrackCustomer(register, key);
+                if (!IsMine(register, local)) continue;
 
-                if (Step(register, local))
+                CountFinished(register, key);
+
+                // Read before acting: on the host a request applies at once and bumps Version.
+                int version = register.Version;
+                if (!gate.CanAct(key, version, now)) continue;
+
+                if (Step(register, key, local, now))
                 {
                     actedOn.Add(key);
+                    lastRefusal = null;
                 }
 
-                gate.Sent(key, register.Version, now);
+                gate.Sent(key, version, now);
             }
         }
 
@@ -70,6 +84,7 @@ namespace PcStoreModMenu.AutoCheckout
         {
             string status = "Works at the register you are serving, while you stand behind the counter. "
                 + $"Sales finished this session: {salesFinished}.";
+
             if (lastRefusal != null)
             {
                 status += "\nLast refusal: " + lastRefusal;
@@ -78,14 +93,36 @@ namespace PcStoreModMenu.AutoCheckout
             return status;
         }
 
-        private static bool IsMine(CheckoutRegister register, out PlayerRef local)
+        private static bool TryGetLocal(CheckoutRegister register, out PlayerRef local)
         {
             local = PlayerRef.None;
             if (register == null || !register.IsReady || register.Runner == null) return false;
 
             local = register.Runner.LocalPlayer;
-            bool servedByMe = register.IsServing && !register.StaffServing && register.Cashier == local;
-            return local != PlayerRef.None && servedByMe;
+            return local != PlayerRef.None;
+        }
+
+        // The cashier is the local player, or nobody yet (repair and custom PC customers, or after the game freed
+        // the till because the player stepped away) while the local player stands behind this counter.
+        private static bool IsMine(CheckoutRegister register, PlayerRef local)
+        {
+            if (!register.IsServing || register.StaffServing) return false;
+
+            bool unclaimed = register.Cashier == PlayerRef.None && register.CanWorkSale(local);
+            return register.Cashier == local || unclaimed;
+        }
+
+        // Per-sale state starts over when the register serves a different customer (or none).
+        private void TrackCustomer(CheckoutRegister register, int key)
+        {
+            int customer = register.IsServing ? register.CustomerId : 0;
+            if (customerByRegister.TryGetValue(key, out var known) && known == customer) return;
+
+            customerByRegister[key] = customer;
+            actedOn.Remove(key);
+            accepted.Remove(key);
+            changeGate.Forget(key);
+            lastRefusal = null;
         }
 
         private void CountFinished(CheckoutRegister register, int key)
@@ -93,18 +130,17 @@ namespace PcStoreModMenu.AutoCheckout
             if (register.Phase != CheckoutPhase.Completing || !actedOn.Remove(key)) return;
 
             salesFinished++;
-            lastRefusal = null;
         }
 
         // Sends at most one request. Returns true when a request was sent.
-        private bool Step(CheckoutRegister register, PlayerRef local)
+        private bool Step(CheckoutRegister register, int key, PlayerRef local, float now)
         {
             switch (register.Phase)
             {
                 case CheckoutPhase.AwaitingPayment when autoAccept.Value:
-                    return Accept(register, local);
+                    return Accept(register, key, local);
                 case CheckoutPhase.CountingChange when autoCash.Value:
-                    return GiveChange(register, local);
+                    return GiveChange(register, key, local, now);
                 case CheckoutPhase.CardEntry when autoCard.Value:
                     return EnterCard(register, local);
                 default:
@@ -112,11 +148,14 @@ namespace PcStoreModMenu.AutoCheckout
             }
         }
 
-        private bool Accept(CheckoutRegister register, PlayerRef local)
+        // Once per customer: if the player backs out of the card terminal, the sale is theirs to finish.
+        private bool Accept(CheckoutRegister register, int key, PlayerRef local)
         {
+            if (accepted.Contains(key)) return false;
             if (!Allowed(register.ValidateAccept(local, out var reason), reason)) return false;
 
             register.RequestAcceptPayment();
+            accepted.Add(key);
             return true;
         }
 
@@ -129,8 +168,11 @@ namespace PcStoreModMenu.AutoCheckout
             return true;
         }
 
-        private bool GiveChange(CheckoutRegister register, PlayerRef local)
+        private bool GiveChange(CheckoutRegister register, int key, PlayerRef local, float now)
         {
+            int changeCount = register.ChangeCount;
+            if (!changeGate.CanAct(key, changeCount, now)) return false;
+
             int remaining = register.ChangeOwedCents - register.ChangeGivenCents;
             if (remaining <= 0)
             {
@@ -142,7 +184,8 @@ namespace PcStoreModMenu.AutoCheckout
 
             LoadPieces(register);
             string refusal = null;
-            int id = ChangePlanner.NextPiece(remaining, pieces, denomination =>
+
+            bool CanGive(int denomination)
             {
                 bool ok = register.ValidateGiveChange(denomination, local, out var reason);
                 if (!ok && refusal == null)
@@ -151,7 +194,9 @@ namespace PcStoreModMenu.AutoCheckout
                 }
 
                 return ok;
-            });
+            }
+
+            int id = ChangePlanner.NextPiece(remaining, pieces, CanGive);
 
             if (id == 0)
             {
@@ -161,6 +206,7 @@ namespace PcStoreModMenu.AutoCheckout
                 return false;
             }
 
+            changeGate.Sent(key, changeCount, now);
             register.RequestGiveChange(id);
             return true;
         }

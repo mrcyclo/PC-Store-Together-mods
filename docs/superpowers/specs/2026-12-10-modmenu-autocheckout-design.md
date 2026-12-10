@@ -68,3 +68,13 @@ Only scanning needs judgment; the rest is repetitive. Auto Checkout does everyth
 
 ## Left to the builder
 - Exact menu wording. Status text English.
+
+## Revision 1: review fixes (2026-12-10)
+- The gate records `Version` read before acting (the host applies requests immediately), and waits up to
+  2 seconds otherwise.
+- Giving change waits for `ChangeCount` to move (10 second escape only for a dropped request) instead of
+  `Version` or a short timeout, because the host does not check for overpaid change.
+- Cash or Card is pressed at most once per customer, so backing out of the card terminal is respected.
+- Registers with no cashier yet count as the player's when `CanWorkSale(local)` passes (repair and custom PC
+  customers, or after the game frees the till when the player steps away).
+- Per-sale state (accepted, counted, last refusal) resets when the register's customer changes.
