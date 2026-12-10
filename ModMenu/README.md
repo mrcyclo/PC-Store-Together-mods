@@ -22,6 +22,7 @@ To uninstall, delete that folder.
 - Press **F1** in the shop to open the menu; **F1**, **Esc** or **Done** closes it. While it is open the
   cursor is free and your character does not move.
 - The menu looks like the game's Settings window: each feature has a tab on the left.
+- Like the game's own Esc menu, it pauses the game in a solo session. In co-op the shop keeps running.
 - F1 does nothing while another window is open (a price dialog, the shop computer, a bench, the card
   reader, settings).
 - Each feature's tab starts with an **Enabled** switch, followed by its settings.
@@ -48,6 +49,20 @@ The game's price list holds up to 256 products. When it is full, Auto Price paus
 
 Not covered: prices of custom PCs on PC displays, which the game sets per PC.
 
+### Auto Checkout
+
+Finishes a sale at your register after you scan the last item:
+
+- **Choose Cash or Card:** presses the button that matches how the customer pays.
+- **Give change for cash:** counts out the change, largest note or coin first, then completes the sale. It
+  hands over one piece at a time and waits for the register to update, so it never gives more change than
+  owed. If the till cannot cover the change, it stops and the menu shows why.
+- **Enter the card amount:** types the exact total on the card terminal, which completes the sale.
+
+Each step has its own switch. It only works at a register you are serving, while you stand behind the
+counter, and uses the same register actions as your own clicks, so it also works as a co-op client. Scanning
+is still up to you.
+
 ## Build
 
 Requires the .NET SDK and the repo at `<game folder>\mods_src`:
@@ -59,4 +74,4 @@ ModMenu\build.bat
 It builds Release and copies the DLL into `BepInEx\plugins\PCStoreModMenu\`. Pass another game folder as
 the first argument to install there instead.
 
-Unit tests for the price math: `dotnet test tests\ModMenu.Tests`.
+Unit tests for the pure logic (price math, change planner): `dotnet test tests\ModMenu.Tests`.

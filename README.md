@@ -6,7 +6,7 @@ Source code for BepInEx 5 mods for PC Store Simulator Together.
 
 | Folder | Description |
 | --- | --- |
-| [ModMenu](ModMenu/README.md) | F1 menu for mod features; Auto Price prices products on shelves |
+| [ModMenu](ModMenu/README.md) | F1 menu for mod features: Auto Price for shelves, Auto Checkout at the register |
 | [VietHoa](VietHoa/README.md) | Adds Vietnamese (Tiếng Việt) to the game's language list |
 
 ## Layout
