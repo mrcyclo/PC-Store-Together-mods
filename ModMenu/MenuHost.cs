@@ -54,6 +54,8 @@ namespace PcStoreModMenu
 
             if (IsOpen)
             {
+                // Like the game's Settings window: keeps hotkeys gated on BlocksInput (store door, etc.) quiet.
+                SettingsPanel.ConsumeInput();
                 view.Refresh();
             }
         }
@@ -79,7 +81,6 @@ namespace PcStoreModMenu
 
             if (IsOpen && keyboard.escapeKey.wasPressedThisFrame)
             {
-                SettingsPanel.ConsumeInput();
                 Close();
             }
         }
@@ -111,6 +112,7 @@ namespace PcStoreModMenu
 
         private void Close()
         {
+            SettingsPanel.ConsumeInput();
             IsOpen = false;
             view.Hide();
             ReleaseCapture();
