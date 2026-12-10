@@ -1,0 +1,61 @@
+# ModMenu: in-game mod menu for PC Store Simulator Together
+
+A BepInEx mod that adds a small menu, opened with **F1**, for switching mod features on and off.
+
+## Requirements
+
+- PC Store Simulator Together (Steam)
+- BepInEx 5 installed in the game folder (`BepInEx\core` and `winhttp.dll` present)
+
+## Install
+
+Copy the built `PCStoreModMenu.dll` into:
+
+```
+<game folder>\BepInEx\plugins\PCStoreModMenu\
+```
+
+To uninstall, delete that folder.
+
+## Using the menu
+
+- Press **F1** in the shop to open the menu, **F1** or **Esc** to close it. While it is open the cursor is
+  free and your character does not move.
+- F1 does nothing while another window is open (a price dialog, the shop computer, a bench, the card
+  reader, settings).
+- Each feature has a switch; its settings show below it while it is on.
+- Settings are saved in `BepInEx\config\pcstore.together.modmenu.cfg`.
+
+## Features
+
+### Auto Price
+
+Prices products on shelves for you, using the same options as the game's price dialog.
+
+- **Automatic:** about once a second, any product on a shelf that has no price yet gets one. Prices you set
+  yourself are never changed automatically.
+- **Markup %:** added to the market price, from -50 to 500. `0` means market price.
+- **Round up:** rounds the result up to a whole dollar, like the dialog's Round up button.
+- **Apply to all products on shelves:** sets every product currently on shelves to the current rule,
+  including ones you priced yourself. This is the only action that overwrites existing prices.
+
+Prices go through the game's own price request, so in co-op the host checks them and every player sees
+them. Players without the mod are not affected, and a client with the mod can price products the same way
+it could by hand.
+
+The game's price list holds up to 256 products. When it is full, Auto Price pauses and says so in the menu.
+
+Not covered: prices of custom PCs on PC displays, which the game sets per PC.
+
+## Build
+
+Requires the .NET SDK and the repo at `<game folder>\mods_src`:
+
+```
+ModMenu\build.bat
+```
+
+It builds Release and copies the DLL into `BepInEx\plugins\PCStoreModMenu\`. Pass another game folder as
+the first argument to install there instead.
+
+Unit tests for the price math: `dotnet test tests\ModMenu.Tests`.
