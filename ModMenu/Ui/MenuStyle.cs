@@ -31,7 +31,16 @@ namespace PcStoreModMenu.Ui
             return image;
         }
 
-        public static Button ContentButton(Transform parent, string name, string label, float x, float y, float width, float height, Action action)
+        public static Button ContentButton(
+            Transform parent,
+            string name,
+            string label,
+            float x,
+            float y,
+            float width,
+            float height,
+            Action action
+        )
         {
             Button button = SettingsPanel.MakeButton(parent, name, label, x, y, width, height, action);
             StyleButton(button, Well, Lavender, PaperInk);
@@ -74,7 +83,18 @@ namespace PcStoreModMenu.Ui
             }
         }
 
-        public static TMP_Text ContentLabel(Transform parent, string name, string value, int size, float x, float y, float width, float height, bool bold = false, Color? color = null)
+        public static TMP_Text ContentLabel(
+            Transform parent,
+            string name,
+            string value,
+            int size,
+            float x,
+            float y,
+            float width,
+            float height,
+            bool bold = false,
+            Color? color = null
+        )
         {
             TMP_Text label = SettingsPanel.Label(parent, name, value, size, x, y, width, height, bold, color ?? PaperInk);
             label.enableAutoSizing = true;

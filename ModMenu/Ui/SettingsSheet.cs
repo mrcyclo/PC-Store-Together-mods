@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BepInEx.Logging;
 using PcStore.Frontend;
 using TMPro;
 using UnityEngine;
@@ -18,6 +19,7 @@ namespace PcStoreModMenu.Ui
         private readonly RectTransform content;
         private readonly float width;
         private readonly List<Action> refreshers = new List<Action>();
+        private readonly HashSet<int> failedRefreshers = new HashSet<int>();
         private float y;
 
         internal SettingsSheet(RectTransform content, float width)
@@ -28,7 +30,18 @@ namespace PcStoreModMenu.Ui
 
         public void Heading(string text)
         {
-            MenuStyle.ContentLabel(content, text + " heading", text, HintTextSize, 0f, y, width, 32f, true, MenuStyle.PaperMuted);
+            MenuStyle.ContentLabel(
+                content,
+                text + " heading",
+                text,
+                HintTextSize,
+                0f,
+                y,
+                width,
+                32f,
+                true,
+                MenuStyle.PaperMuted
+            );
             y += 40f;
         }
 
@@ -50,9 +63,18 @@ namespace PcStoreModMenu.Ui
             Bind(() => value.text = get() ? "On" : "Off");
         }
 
-        public void Slider(string label, int min, int max, int step, Func<int> get, Action<int> set, Func<int, string> format)
+        // The slider works in steps, so keyboard and gamepad moves change the value by one step.
+        public void Slider(
+            string label,
+            int min,
+            int max,
+            int step,
+            Func<int> get,
+            Action<int> set,
+            Func<int, string> format
+        )
         {
-            RectTransform row = Row(label);
+            RectTransform row = Row(label, width - 600f);
             float sliderX = width - 440f;
             MenuStyle.Arrow(row, "Lower " + label, sliderX - 66f, -1, () => set(Mathf.Clamp(get() - step, min, max)));
             MenuStyle.Arrow(row, "Raise " + label, sliderX + 266f, 1, () => set(Mathf.Clamp(get() + step, min, max)));
@@ -60,21 +82,16 @@ namespace PcStoreModMenu.Ui
             value.alignment = TextAlignmentOptions.Right;
 
             Slider slider = BuildSlider(row, label, sliderX);
-            slider.minValue = min;
-            slider.maxValue = max;
+            slider.minValue = min / step;
+            slider.maxValue = max / step;
             slider.wholeNumbers = true;
-            slider.onValueChanged.AddListener(raw =>
-            {
-                int snapped = Mathf.Clamp(Mathf.RoundToInt(raw / step) * step, min, max);
-                set(snapped);
-                slider.SetValueWithoutNotify(snapped);
-            });
+            slider.onValueChanged.AddListener(steps => set(Mathf.Clamp(Mathf.RoundToInt(steps) * step, min, max)));
 
             Bind(() =>
             {
                 int current = get();
                 value.text = format(current);
-                slider.SetValueWithoutNotify(current);
+                slider.SetValueWithoutNotify(current / (float)step);
             });
         }
 
@@ -98,17 +115,39 @@ namespace PcStoreModMenu.Ui
 
         public void Hint(string name, Func<string> text, float height = 64f)
         {
-            TMP_Text hint = MenuStyle.ContentLabel(content, name, "", HintTextSize, 0f, y, width, height, false, MenuStyle.PaperMuted);
+            TMP_Text hint = MenuStyle.ContentLabel(
+                content,
+                name,
+                "",
+                HintTextSize,
+                0f,
+                y,
+                width,
+                height,
+                false,
+                MenuStyle.PaperMuted
+            );
             hint.alignment = TextAlignmentOptions.TopLeft;
             Bind(() => hint.text = text());
             y += height + RowGap;
         }
 
-        internal void Refresh()
+        // Each row refreshes on its own, so one failing value does not freeze the others.
+        internal void Refresh(ManualLogSource log)
         {
-            foreach (var refresh in refreshers)
+            for (int i = 0; i < refreshers.Count; i++)
             {
-                refresh();
+                try
+                {
+                    refreshers[i]();
+                }
+                catch (Exception e)
+                {
+                    if (failedRefreshers.Add(i))
+                    {
+                        log.LogError("Menu row failed to update (further errors are not logged): " + e);
+                    }
+                }
             }
         }
 
@@ -120,9 +159,14 @@ namespace PcStoreModMenu.Ui
 
         private RectTransform Row(string label)
         {
+            return Row(label, width - 520f);
+        }
+
+        private RectTransform Row(string label, float labelWidth)
+        {
             RectTransform row = SettingsPanel.Rect(content, label + " row", 0f, y, width, RowHeight);
             MenuStyle.RoundedFace(row, Color.white);
-            MenuStyle.ContentLabel(row, label + " label", label, RowTextSize, 20f, 4f, width - 520f, 68f);
+            MenuStyle.ContentLabel(row, label + " label", label, RowTextSize, 20f, 4f, labelWidth, 68f);
             y += RowHeight + RowGap;
             return row;
         }

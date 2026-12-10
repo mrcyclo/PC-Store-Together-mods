@@ -31,7 +31,6 @@ namespace PcStoreModMenu.Ui
         private GameObject canvas;
         private SettingsSheet sheet;
         private int selected;
-        private bool refreshFailed;
 
         public MenuView(Transform root, IReadOnlyList<IModFeature> features, Action close)
         {
@@ -60,20 +59,7 @@ namespace PcStoreModMenu.Ui
         {
             if (sheet == null) return;
 
-            try
-            {
-                sheet.Refresh();
-                refreshFailed = false;
-            }
-            catch (Exception e)
-            {
-                if (!refreshFailed)
-                {
-                    ModMenuPlugin.Log.LogError("Menu refresh failed: " + e);
-                }
-
-                refreshFailed = true;
-            }
+            sheet.Refresh(ModMenuPlugin.Log);
         }
 
         private void Build()
@@ -101,6 +87,7 @@ namespace PcStoreModMenu.Ui
             MenuStyle.RoundedFace(panel, SettingsPanel.Ink, true);
 
             BuildSidebar(panel);
+
             if (features.Count > 0)
             {
                 BuildFeature(panel, features[selected]);
@@ -115,9 +102,11 @@ namespace PcStoreModMenu.Ui
             MenuStyle.RoundedFace(sidebar, SettingsPanel.Surface);
 
             var session = SceneLookup.First<DevSessionStarter>(true);
+
             if (session != null && session.GameLogo != null)
             {
-                FrontendUi.Logo(SettingsPanel.Rect(sidebar, "Game logo frame", 20f, 16f, 240f, 144f), "Game logo", session.GameLogo, 0f, 0f, 240f, 144f);
+                RectTransform logoFrame = SettingsPanel.Rect(sidebar, "Game logo frame", 20f, 16f, 240f, 144f);
+                FrontendUi.Logo(logoFrame, "Game logo", session.GameLogo, 0f, 0f, 240f, 144f);
             }
 
             TMP_Text title = SettingsPanel.Label(sidebar, "Title", "Mod Menu", 34, 28f, 170f, 224f, 58f, true);
@@ -133,7 +122,16 @@ namespace PcStoreModMenu.Ui
         private void BuildTab(RectTransform sidebar, int index)
         {
             bool active = index == selected;
-            Button tab = SettingsPanel.MakeButton(sidebar, "Tab " + index, features[index].Title, 16f, 272f + index * 86f, 248f, 72f, () => SelectTab(index));
+            Button tab = SettingsPanel.MakeButton(
+                sidebar,
+                "Tab " + index,
+                features[index].Title,
+                16f,
+                272f + index * 86f,
+                248f,
+                72f,
+                () => SelectTab(index)
+            );
             MenuStyle.StyleButton(
                 tab,
                 active ? MenuStyle.Lavender : MenuStyle.TabIdle,
@@ -147,6 +145,7 @@ namespace PcStoreModMenu.Ui
             label.fontSizeMin = 22f;
             label.rectTransform.anchoredPosition = new Vector2(20f, -8f);
             label.rectTransform.sizeDelta = new Vector2(184f, 56f);
+
             if (active)
             {
                 MenuStyle.Chevron(tab.transform, "Selected feature", 224f, 36f, 1, MenuStyle.PaperInk);
@@ -159,7 +158,18 @@ namespace PcStoreModMenu.Ui
             float sheetWidth = PanelWidth - SheetX - 24f;
             float contentWidth = sheetWidth - SheetPadding * 2f;
             SettingsPanel.Label(panel, "Section title", feature.Title, 38, textX, 28f, contentWidth, 58f, true);
-            SettingsPanel.Label(panel, "Section description", feature.Description, 21, textX, 87f, contentWidth, 42f, false, SettingsPanel.Muted);
+            SettingsPanel.Label(
+                panel,
+                "Section description",
+                feature.Description,
+                21,
+                textX,
+                87f,
+                contentWidth,
+                42f,
+                false,
+                SettingsPanel.Muted
+            );
 
             RectTransform paper = SettingsPanel.Rect(panel, "Mod menu sheet", SheetX, SheetY, sheetWidth, SheetHeight);
             MenuStyle.RoundedFace(paper, MenuStyle.Paper, true);
@@ -167,6 +177,7 @@ namespace PcStoreModMenu.Ui
 
             sheet = new SettingsSheet(content, contentWidth);
             sheet.Toggle("Enabled", () => feature.Enabled.Value, value => feature.Enabled.Value = value);
+
             try
             {
                 feature.BuildSettings(sheet);
@@ -181,7 +192,18 @@ namespace PcStoreModMenu.Ui
         {
             float width = PanelWidth - SheetX - 24f - SheetPadding * 2f;
             RectTransform footer = SettingsPanel.Rect(panel, "Mod menu footer", SheetX + SheetPadding, FooterY, width, 64f);
-            SettingsPanel.Label(footer, "Saved", "Changes are saved automatically. Press F1 or Esc to close.", 20, 0f, 0f, width - 232f, 64f, false, SettingsPanel.Muted);
+            SettingsPanel.Label(
+                footer,
+                "Saved",
+                "Changes are saved automatically. Press F1 or Esc to close.",
+                20,
+                0f,
+                0f,
+                width - 232f,
+                64f,
+                false,
+                SettingsPanel.Muted
+            );
             SettingsPanel.MakeButton(footer, "Mod menu done", "Done", width - 208f, 0f, 208f, 64f, close, true);
         }
 
