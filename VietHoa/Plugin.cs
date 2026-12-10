@@ -16,7 +16,7 @@ namespace PcStoreVietHoa
     public sealed class VietHoaPlugin : BaseUnityPlugin
     {
         public const string Guid = "pcstore.together.viethoa";
-        public const string PluginName = "PC Store Simulator Together - Viet hoa";
+        public const string PluginName = "PC Store Simulator Together - Vietnamese";
         public const string Version = "1.1.0";
 
         internal static ManualLogSource Log;
@@ -29,11 +29,11 @@ namespace PcStoreVietHoa
                 LocaleInjector.Load();
                 var harmony = new Harmony(Guid);
                 harmony.PatchAll(typeof(LocaleBootstrapPatch));
-                Logger.LogInfo($"Da nap {LocaleInjector.EntryCount} dong tieng Viet. Chon 'Tieng Viet' trong Settings > Language.");
+                Logger.LogInfo($"Loaded {LocaleInjector.EntryCount} Vietnamese strings. Pick 'Tiếng Việt' in Settings > Language.");
             }
             catch (Exception e)
             {
-                Logger.LogError("Khong the khoi tao mod Viet hoa: " + e);
+                Logger.LogError("Failed to initialise the Vietnamese mod: " + e);
             }
         }
     }
@@ -56,12 +56,12 @@ namespace PcStoreVietHoa
                 }
                 else
                 {
-                    VietHoaPlugin.Log.LogWarning("LocaleBootstrap khong co LocaleCatalog.");
+                    VietHoaPlugin.Log.LogWarning("LocaleBootstrap has no LocaleCatalog.");
                 }
             }
             catch (Exception e)
             {
-                VietHoaPlugin.Log.LogError("Loi khi chen bang tieng Viet: " + e);
+                VietHoaPlugin.Log.LogError("Failed to inject the Vietnamese locale: " + e);
             }
         }
     }
@@ -93,7 +93,7 @@ namespace PcStoreVietHoa
                 {
                     ReadEntries(reader);
                 }
-                VietHoaPlugin.Log.LogInfo("Doc ban dich tu file ngoai: " + external);
+                VietHoaPlugin.Log.LogInfo("Reading translation from external file: " + external);
                 return;
             }
 
@@ -101,7 +101,7 @@ namespace PcStoreVietHoa
             {
                 if (stream == null)
                 {
-                    throw new InvalidOperationException("Khong tim thay tai nguyen PCStoreVietHoa.vi.tsv");
+                    throw new InvalidOperationException("Embedded resource PCStoreVietHoa.vi.tsv not found");
                 }
                 using (var reader = new StreamReader(stream, new UTF8Encoding(false)))
                 {
@@ -136,7 +136,7 @@ namespace PcStoreVietHoa
             var locales = LocalesField.GetValue(catalog) as List<LocaleTable>;
             if (locales == null)
             {
-                VietHoaPlugin.Log.LogWarning("Danh sach ngon ngu cua game rong.");
+                VietHoaPlugin.Log.LogWarning("The game's locale list is empty.");
                 return;
             }
 
@@ -164,7 +164,7 @@ namespace PcStoreVietHoa
             }
             if (insertAt > locales.Count) insertAt = locales.Count;
             locales.Insert(insertAt, table);
-            VietHoaPlugin.Log.LogInfo($"Da them Tieng Viet vao danh sach ngon ngu (vi tri {insertAt + 1}/{locales.Count}).");
+            VietHoaPlugin.Log.LogInfo($"Added Vietnamese to the locale list (position {insertAt + 1}/{locales.Count}).");
         }
 
         private static LocaleTable BuildTable(LocaleTable english)
@@ -183,22 +183,22 @@ namespace PcStoreVietHoa
                 string source;
                 if (english != null && english.TryGet(pair.Key, out source) && !PlaceholdersFit(source, pair.Value))
                 {
-                    // Placeholder la trong ban dich se lam string.Format nem loi: bo dong nay, game dung tieng Anh.
+                    // An unknown placeholder would make string.Format throw: drop the line so the game falls back to English.
                     dropped++;
-                    VietHoaPlugin.Log.LogWarning($"Bo qua dong '{pair.Key}': placeholder khong khop ban goc.");
+                    VietHoaPlugin.Log.LogWarning($"Skipping '{pair.Key}': placeholders do not match the English source.");
                     continue;
                 }
                 entries.Add(new LocaleTable.Entry { key = pair.Key, value = pair.Value });
             }
             if (dropped > 0)
             {
-                VietHoaPlugin.Log.LogWarning($"Da bo qua {dropped} dong loi placeholder, cac dong nay se hien tieng Anh.");
+                VietHoaPlugin.Log.LogWarning($"Skipped {dropped} lines with bad placeholders; they will show in English.");
             }
             built.entries = entries.ToArray();
             return built;
         }
 
-        // Moi {n} trong ban dich phai co trong ban goc, va dau ngoac nhon phai can bang.
+        // Every {n} in the translation must exist in the source, and braces must be balanced.
         private static bool PlaceholdersFit(string source, string translated)
         {
             if (string.IsNullOrEmpty(translated)) return true;
@@ -209,7 +209,7 @@ namespace PcStoreVietHoa
             return allowed.IsSupersetOf(used);
         }
 
-        // Tra ve null neu chuoi co ngoac nhon khong hop le.
+        // Returns null when the text has malformed braces.
         private static HashSet<int> PlaceholderIndexes(string text)
         {
             var result = new HashSet<int>();
