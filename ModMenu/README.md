@@ -64,6 +64,29 @@ Each step has its own switch. It only works at a register you are serving, while
 counter, and uses the same register actions as your own clicks, so it also works as a co-op client. Scanning
 is still up to you.
 
+### Free Roam
+
+Turns off the four invisible walls around the shop and car park, so you can walk out past them. Only your own
+walls change, so it works in co-op without affecting anyone else. The ground may end outside: **Return to the
+shop** puts you back at the morning start position, and works even with the feature switched off.
+
+### Free Placement
+
+Lets you build and move furniture (shelves, checkouts, floor decor, and furniture you pick up and move) where
+the game normally refuses:
+
+- in any room, or outdoors;
+- overlapping other furniture or its browsing space;
+- with something in the way, or where customers would stand.
+
+These limits stay: the grid and 8 m reach, the way in and doorways (so customers can always get in), and room
+for a cashier behind a checkout (so checkouts still need indoor floor behind them). Boxes, packages, and wall
+or table decor are not affected.
+
+In co-op the room owner checks every placement, so it only works when the room owner has it switched on.
+Furniture placed while it was on stays put after you switch it off, except the extra workbenches, which the
+game may move off other furniture again.
+
 ## Build
 
 Requires the .NET SDK and the repo at `<game folder>\mods_src`:
