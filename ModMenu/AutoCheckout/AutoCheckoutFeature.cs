@@ -159,7 +159,6 @@ namespace PcStoreModMenu.AutoCheckout
             if (!Allowed(register.ValidateAccept(local, out var reason), reason)) return false;
 
             register.RequestAcceptPayment();
-            Sent(register, "pressed " + register.Payment);
             accepted.Add(key);
             return true;
         }
@@ -170,7 +169,6 @@ namespace PcStoreModMenu.AutoCheckout
             if (!Allowed(register.ValidateCardTotal(total, local, out var reason), reason)) return false;
 
             register.RequestCardTotal(total);
-            Sent(register, $"entered card total {total}");
             return true;
         }
 
@@ -185,7 +183,6 @@ namespace PcStoreModMenu.AutoCheckout
                 if (!Allowed(register.ValidateConfirmCash(local, out var confirmReason), confirmReason)) return false;
 
                 register.RequestConfirmCash();
-                Sent(register, "confirmed cash");
                 return true;
             }
 
@@ -217,7 +214,6 @@ namespace PcStoreModMenu.AutoCheckout
 
             changeGate.Sent(key, changeCount, now);
             register.RequestGiveChange(id);
-            Sent(register, $"gave change piece {id} ({remaining} still owed)");
             return true;
         }
 
@@ -237,14 +233,6 @@ namespace PcStoreModMenu.AutoCheckout
 
             lastRefusal = text;
             ModMenuPlugin.Log.LogInfo("Auto Checkout: refused locally: " + text);
-        }
-
-        private static void Sent(CheckoutRegister register, string request)
-        {
-            string side = register.HasStateAuthority ? "applied here" : "sent to the room owner";
-            ModMenuPlugin.Log.LogInfo(
-                $"Auto Checkout: {request} ({side}; phase {register.Phase}, version {register.Version})"
-            );
         }
 
         // Rejections from the room owner arrive as this event on the requesting player's machine.
