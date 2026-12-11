@@ -5,6 +5,7 @@ using BepInEx.Logging;
 using HarmonyLib;
 using PcStoreModMenu.AutoCheckout;
 using PcStoreModMenu.AutoPrice;
+using PcStoreModMenu.FreePlacement;
 using PcStoreModMenu.FreeRoam;
 
 namespace PcStoreModMenu
@@ -21,20 +22,24 @@ namespace PcStoreModMenu
         private void Awake()
         {
             Log = Logger;
+            var harmony = new Harmony(Guid);
             try
             {
-                new Harmony(Guid).PatchAll(typeof(SoloPausePatch));
+                harmony.PatchAll(typeof(SoloPausePatch));
             }
             catch (Exception e)
             {
                 Logger.LogError("Could not patch the game's pause; the menu will not pause the game: " + e);
             }
 
+            FreePlacementPatches.Apply(harmony, Logger);
+
             var features = new List<IModFeature>
             {
                 new AutoPriceFeature(Config),
                 new AutoCheckoutFeature(Config),
                 new FreeRoamFeature(Config),
+                new FreePlacementFeature(Config),
             };
             MenuHost.Create(features);
             Logger.LogInfo("Loaded. Press F1 in game to open the menu.");
