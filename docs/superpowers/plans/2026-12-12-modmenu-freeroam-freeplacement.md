@@ -63,6 +63,7 @@ Harmony prefixes that lift chosen placement checks only inside the game's placem
 ## In-game checklist
 1. Free Roam on: walk through the car park edge; off: walls block again. Return to the shop works from outside.
 2. Free Placement on: build a shelf outdoors, in the storage room, overlapping another shelf; a shelf across the doorway is still refused.
-3. Move an existing bench onto another; it stays put after a few seconds.
+3. Build a shelf over an extra workbench you have never moved; wait a few seconds: the bench stays put.
+   Moving an existing checkout outdoors is still refused.
 4. Free Placement off: the game's usual refusals come back.
 5. Leave to the main menu and load again: both features still work.

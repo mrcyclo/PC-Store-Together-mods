@@ -1,4 +1,5 @@
 using BepInEx.Configuration;
+using PcStore.Player;
 using PcStore.Shop;
 using PcStoreModMenu.Ui;
 using UnityEngine;
@@ -82,18 +83,42 @@ namespace PcStoreModMenu.FreeRoam
             return walls != null && walls.Length > 0;
         }
 
+        // Same spot as the game's morning start (StoreCareer.PlaceAtMorning): a clear, grounded position near the
+        // anchor, offset per player so co-op players do not land inside each other or inside furniture.
         private void ReturnToShop()
         {
             var career = StoreCareer.Instance;
             var player = career != null ? career.LocalPlayer : null;
-            var config = Resources.Load<StoreCareerConfig>("StoreCareerConfig");
+            var config = career != null ? career.Config : null;
             if (player == null || config == null)
             {
                 lastResult = "Could not return: load a shop first.";
                 return;
             }
 
-            player.RestoreStorePosition(config.morningPosition, Quaternion.Euler(0f, config.morningEuler.y, 0f));
+            Quaternion facing = Quaternion.Euler(0f, config.morningEuler.y, 0f);
+            Vector3 position = config.morningPosition;
+            var capsule = player.GetComponent<CharacterController>();
+            int slot = player.Object != null ? player.Object.StateAuthority.PlayerId : 0;
+            Physics.SyncTransforms();
+
+            if (
+                capsule != null
+                && PlayerSpawnSafety.TryFindPosition(
+                    player.gameObject.scene.GetPhysicsScene(),
+                    capsule,
+                    config.morningPosition,
+                    facing,
+                    slot,
+                    out var clear,
+                    player.transform
+                )
+            )
+            {
+                position = clear;
+            }
+
+            player.RestoreStorePosition(position, facing);
             lastResult = "Moved you back to the shop.";
         }
     }

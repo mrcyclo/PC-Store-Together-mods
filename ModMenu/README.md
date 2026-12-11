@@ -79,13 +79,16 @@ the game normally refuses:
 - overlapping other furniture or its browsing space;
 - with something in the way, or where customers would stand.
 
-These limits stay: the grid and 8 m reach, the way in and doorways (so customers can always get in), and room
-for a cashier behind a checkout (so checkouts still need indoor floor behind them). Boxes, packages, and wall
-or table decor are not affected.
+These limits stay: the grid and 8 m reach, and the way in and doorways (so customers can always get in).
+Checkouts, built or moved, still need indoor floor and room for the cashier. Boxes, packages, and wall or table
+decor are not affected.
 
-In co-op the room owner checks every placement, so it only works when the room owner has it switched on.
-Furniture placed while it was on stays put after you switch it off, except the extra workbenches, which the
-game may move off other furniture again.
+"Things in the way" includes walls, loose boxes, other players and customers: furniture can be placed right
+through them, so take care not to trap anyone.
+
+In co-op both the player placing and the room owner check every placement, so it only works when both have it
+switched on. Furniture placed while it was on stays put after you switch it off, except extra workbenches you
+have never moved, which the game may move off other furniture again.
 
 ## Build
 

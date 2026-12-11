@@ -65,3 +65,11 @@ Two more Mod Menu features, each with its own tab and Enabled switch (off by def
 
 ## Testing
 No pure logic: no unit tests. In-game checklist in the plan.
+
+## Revision 1: review fixes (2026-12-12)
+- Moving an existing checkout keeps the room and working-space checks (limits 1 and 5), matching building one,
+  where `CashierCanStand` keeps it on indoor floor. Overlap and obstruction stay lifted for it.
+- Return to the shop mirrors `StoreCareer.PlaceAtMorning`: `PlayerSpawnSafety.TryFindPosition` with a per-player
+  slot, falling back to the anchor.
+- In co-op both the placing player and the room owner validate, so both need the feature on.
+- A missing patch target or field never stops the menu from loading.

@@ -11,25 +11,49 @@ namespace PcStoreModMenu.FreePlacement
     // the same checks also serve customer AI, loading and staff, which must stay untouched.
     internal static class FreePlacementPatches
     {
+        private static AccessTools.FieldRef<MovableFurniture, CheckoutStation> checkoutOf;
+
         private static int depth;
+        private static int checkoutDepth;
 
         internal static bool Active { get; set; }
 
         private static bool Lifting => Active && depth > 0;
 
+        // Moving an existing checkout keeps its indoor floor and working space, as building one does through
+        // CashierCanStand: a register with nowhere for the cashier to stand cannot serve anyone.
+        private static bool LiftingRoom => Lifting && checkoutDepth == 0;
+
         public static void Apply(Harmony harmony, ManualLogSource log)
         {
+            try
+            {
+                checkoutOf = AccessTools.FieldRefAccess<MovableFurniture, CheckoutStation>("checkout");
+            }
+            catch (Exception e)
+            {
+                log.LogWarning("Free Placement: cannot tell checkouts apart; moved furniture keeps its room limits: " + e);
+            }
+
             var scopes = new (Type, string)[]
             {
                 (typeof(ShelfSpawner), "ValidatePlace"),
                 (typeof(CheckoutSpawner), "ValidatePlace"),
-                (typeof(MovableFurniture), "ValidatePlace"),
                 (typeof(FirstPersonInteractor), "UpdatePlacement"),
             };
             foreach (var (type, name) in scopes)
             {
                 Patch(harmony, log, type, name, nameof(EnterScope), nameof(LeaveScope));
             }
+
+            Patch(
+                harmony,
+                log,
+                typeof(MovableFurniture),
+                "ValidatePlace",
+                nameof(EnterMoveScope),
+                nameof(LeaveMoveScope)
+            );
 
             Patch(harmony, log, typeof(ShelfSpawner), "ValidateIndoor", nameof(AllowRoom));
             Patch(harmony, log, typeof(ShelfSpawner), "ConflictsWithPlaced", nameof(NoConflict));
@@ -52,17 +76,17 @@ namespace PcStoreModMenu.FreePlacement
             string finalizer = null
         )
         {
-            MethodInfo target = AccessTools.Method(type, name);
-            if (target == null)
-            {
-                log.LogWarning($"Free Placement: {type.Name}.{name} not found; that limit stays in place.");
-                return;
-            }
-
             var before = new HarmonyMethod(typeof(FreePlacementPatches), prefix);
             var after = finalizer != null ? new HarmonyMethod(typeof(FreePlacementPatches), finalizer) : null;
             try
             {
+                MethodInfo target = AccessTools.Method(type, name);
+                if (target == null)
+                {
+                    log.LogWarning($"Free Placement: {type.Name}.{name} not found; that limit stays in place.");
+                    return;
+                }
+
                 harmony.Patch(target, prefix: before, finalizer: after);
             }
             catch (Exception e)
@@ -88,9 +112,33 @@ namespace PcStoreModMenu.FreePlacement
             }
         }
 
+        private static void EnterMoveScope(MovableFurniture __instance, out bool __state)
+        {
+            EnterScope(out __state);
+            if (__state && IsCheckout(__instance))
+            {
+                checkoutDepth++;
+            }
+        }
+
+        private static void LeaveMoveScope(MovableFurniture __instance, bool __state)
+        {
+            if (__state && checkoutDepth > 0 && IsCheckout(__instance))
+            {
+                checkoutDepth--;
+            }
+
+            LeaveScope(__state);
+        }
+
+        private static bool IsCheckout(MovableFurniture furniture)
+        {
+            return checkoutOf == null || checkoutOf(furniture) != null;
+        }
+
         private static bool AllowRoom(ref bool __result, ref string reason)
         {
-            if (!Lifting) return true;
+            if (!LiftingRoom) return true;
 
             __result = true;
             reason = null;
@@ -116,14 +164,15 @@ namespace PcStoreModMenu.FreePlacement
 
         private static bool NoBlockedSpace(ref bool __result, ref string what)
         {
-            if (!Lifting) return true;
+            if (!LiftingRoom) return true;
 
             __result = false;
             what = null;
             return false;
         }
 
-        // The room owner moves an extra workbench that overlaps furniture every few seconds; keep it where placed.
+        // The room owner moves an extra workbench the player never moved off overlapping furniture every few
+        // seconds; keep it where it is.
         private static bool NoRelocate(ref bool __result)
         {
             if (!Active) return true;
