@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using Fusion;
@@ -26,6 +27,8 @@ namespace PcStoreModMenu.AutoCheckout
         private readonly HashSet<int> accepted = new HashSet<int>();
         private readonly Dictionary<int, int> customerByRegister = new Dictionary<int, int>();
         private readonly List<Piece> pieces = new List<Piece>();
+        private readonly Dictionary<CheckoutRegister, Action<string>> listening =
+            new Dictionary<CheckoutRegister, Action<string>>();
 
         private int salesFinished;
         private string lastRefusal;
@@ -55,6 +58,7 @@ namespace PcStoreModMenu.AutoCheckout
                 TrackCustomer(register, key);
                 if (!IsMine(register, local)) continue;
 
+                Listen(register);
                 CountFinished(register, key);
 
                 // Read before acting: on the host a request applies at once and bumps Version.
@@ -155,6 +159,7 @@ namespace PcStoreModMenu.AutoCheckout
             if (!Allowed(register.ValidateAccept(local, out var reason), reason)) return false;
 
             register.RequestAcceptPayment();
+            Sent(register, "pressed " + register.Payment);
             accepted.Add(key);
             return true;
         }
@@ -165,6 +170,7 @@ namespace PcStoreModMenu.AutoCheckout
             if (!Allowed(register.ValidateCardTotal(total, local, out var reason), reason)) return false;
 
             register.RequestCardTotal(total);
+            Sent(register, $"entered card total {total}");
             return true;
         }
 
@@ -179,6 +185,7 @@ namespace PcStoreModMenu.AutoCheckout
                 if (!Allowed(register.ValidateConfirmCash(local, out var confirmReason), confirmReason)) return false;
 
                 register.RequestConfirmCash();
+                Sent(register, "confirmed cash");
                 return true;
             }
 
@@ -200,14 +207,17 @@ namespace PcStoreModMenu.AutoCheckout
 
             if (id == 0)
             {
-                lastRefusal = refusal != null
-                    ? CheckoutRegister.ReasonText(refusal)
-                    : "No note or coin fits the change owed.";
+                Refused(
+                    refusal != null
+                        ? CheckoutRegister.ReasonText(refusal)
+                        : "No note or coin fits the change owed."
+                );
                 return false;
             }
 
             changeGate.Sent(key, changeCount, now);
             register.RequestGiveChange(id);
+            Sent(register, $"gave change piece {id} ({remaining} still owed)");
             return true;
         }
 
@@ -215,10 +225,41 @@ namespace PcStoreModMenu.AutoCheckout
         {
             if (!valid)
             {
-                lastRefusal = CheckoutRegister.ReasonText(reason);
+                Refused(CheckoutRegister.ReasonText(reason));
             }
 
             return valid;
+        }
+
+        private void Refused(string text)
+        {
+            if (text == lastRefusal) return;
+
+            lastRefusal = text;
+            ModMenuPlugin.Log.LogInfo("Auto Checkout: refused locally: " + text);
+        }
+
+        private static void Sent(CheckoutRegister register, string request)
+        {
+            string side = register.HasStateAuthority ? "applied here" : "sent to the room owner";
+            ModMenuPlugin.Log.LogInfo(
+                $"Auto Checkout: {request} ({side}; phase {register.Phase}, version {register.Version})"
+            );
+        }
+
+        // Rejections from the room owner arrive as this event on the requesting player's machine.
+        private void Listen(CheckoutRegister register)
+        {
+            if (listening.ContainsKey(register)) return;
+
+            void OnRejected(string text)
+            {
+                lastRefusal = text;
+                ModMenuPlugin.Log.LogInfo($"Auto Checkout: register rejected a request in phase {register.Phase}: {text}");
+            }
+
+            listening[register] = OnRejected;
+            register.Rejected += OnRejected;
         }
 
         private void LoadPieces(CheckoutRegister register)
