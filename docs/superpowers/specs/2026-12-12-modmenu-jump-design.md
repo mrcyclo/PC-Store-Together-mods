@@ -36,3 +36,11 @@ landing). A new Mod Menu tab with an Enabled switch, off by default like the oth
 
 ## Testing
 Jump velocity from height is pure: unit tests. The rest in game.
+
+## Revision 1: review fixes (2026-12-12)
+- Whether Space meant Confirm is decided when it is pressed (the menu host runs before the game's scripts), not
+  when the jump would apply: by then a finished card or cash sale has already removed its prompt.
+- A press is ignored while the player is in a menu, terminal, bench or card entry.
+- Also blocked while the game would take Space as "confirm the cash sale" without showing the prompt (counting
+  change for you, or an unclaimed till counting within reach).
+- Hitting a ceiling on the way up stops the rise.
