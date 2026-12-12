@@ -7,6 +7,7 @@ using PcStoreModMenu.AutoCheckout;
 using PcStoreModMenu.AutoPrice;
 using PcStoreModMenu.FreePlacement;
 using PcStoreModMenu.FreeRoam;
+using PcStoreModMenu.Jump;
 
 namespace PcStoreModMenu
 {
@@ -33,6 +34,7 @@ namespace PcStoreModMenu
             }
 
             FreePlacementPatches.Apply(harmony, Logger);
+            JumpPatch.Apply(harmony, Logger);
 
             var features = new List<IModFeature>
             {
@@ -40,6 +42,7 @@ namespace PcStoreModMenu
                 new AutoCheckoutFeature(Config),
                 new FreeRoamFeature(Config),
                 new FreePlacementFeature(Config),
+                new JumpFeature(Config),
             };
             MenuHost.Create(features);
             Logger.LogInfo("Loaded. Press F1 in game to open the menu.");
