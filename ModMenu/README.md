@@ -90,6 +90,16 @@ In co-op both the player placing and the room owner check every placement, so it
 switched on. Furniture placed while it was on stays put after you switch it off, except extra workbenches you
 have never moved, which the game may move off other furniture again.
 
+### Jump
+
+Press Space to jump; hold it to jump again on every landing (bunnyhop). Jump height is adjustable from 0.5 to
+2 m, and bunnyhop has its own switch. Your speed stays what the game gives you.
+
+Space is also the game's Confirm key, and the jump follows that binding if you change it. To keep Confirm
+working, there is no jump while the screen offers Space for something else (confirming a cash sale, approving a
+card payment, ordering with the scanner) or while you push a trolley. Each player jumps on their own machine,
+so it works in co-op.
+
 ## Build
 
 Requires the .NET SDK and the repo at `<game folder>\mods_src`:
