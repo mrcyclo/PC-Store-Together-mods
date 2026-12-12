@@ -19,6 +19,7 @@
     <Compile Include="..\..\ModMenu\AutoCheckout\ChangePlanner.cs" Link="Linked\ChangePlanner.cs" />
     <Compile Include="..\..\ModMenu\AutoCheckout\ActionGate.cs" Link="Linked\ActionGate.cs" />
     <Compile Include="..\..\ModMenu\Jump\JumpMath.cs" Link="Linked\JumpMath.cs" />
+    <Compile Include="..\..\ModMenu\AutoScrew\FastenerMask.cs" Link="Linked\FastenerMask.cs" />
   </ItemGroup>
 
 </Project>
