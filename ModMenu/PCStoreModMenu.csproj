@@ -60,6 +60,10 @@
       <HintPath>..\..\PC Store Simulator Together_Data\Managed\Fusion.Common.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Fusion.Log">
+      <HintPath>..\..\PC Store Simulator Together_Data\Managed\Fusion.Log.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
 </Project>

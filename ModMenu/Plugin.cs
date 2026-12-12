@@ -4,6 +4,7 @@ using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
 using PcStoreModMenu.AutoCheckout;
+using PcStoreModMenu.AutoScrew;
 using PcStoreModMenu.AutoPrice;
 using PcStoreModMenu.FreePlacement;
 using PcStoreModMenu.FreeRoam;
@@ -43,6 +44,7 @@ namespace PcStoreModMenu
                 new FreeRoamFeature(Config),
                 new FreePlacementFeature(Config),
                 new JumpFeature(Config),
+                new AutoScrewFeature(Config),
             };
             MenuHost.Create(features);
             Logger.LogInfo("Loaded. Press F1 in game to open the menu.");
