@@ -100,6 +100,20 @@ working, there is no jump while the screen offers Space for something else (conf
 card payment, ordering with the scanner) or while you push a trolley. Each player jumps on their own machine,
 so it works in co-op.
 
+### Auto Screw
+
+Turns screws and motherboard standoffs at the PC bench for you, with two switches:
+
+- **Screw parts and standoffs in** (Install mode): every installed part with loose screws gets them all in.
+  Holding a motherboard fits the standoffs it needs in an empty case. Holding a different motherboard model
+  than the case is set up for first takes the old standoffs out; the game then switches the layout and the new
+  standoffs go in.
+- **Unscrew the selected part** (Remove mode): the part you select loses all its screws, so you only have to
+  pull it. Standoffs are never removed in Remove mode.
+
+Screws pop in or out without the spin and sound. It goes through the game's own requests and checks, so it
+works in co-op and on customer machines, and leaves alone a slot another player is working on.
+
 ## Build
 
 Requires the .NET SDK and the repo at `<game folder>\mods_src`:
