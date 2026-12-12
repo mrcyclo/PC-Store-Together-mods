@@ -111,6 +111,10 @@ Turns screws and motherboard standoffs at the PC bench for you, with two switche
 - **Unscrew the selected part** (Remove mode): the part you select loses all its screws, so you only have to
   pull it. Standoffs are never removed in Remove mode.
 
+Good to know: entering Remove mode on a closed case selects its side panel by itself, so the panel's screws
+come out at once, and going back to Install mode screws it shut again. Scrolling the hotbar past a motherboard
+of another model already swaps the standoffs.
+
 Screws pop in or out without the spin and sound. It goes through the game's own requests and checks, so it
 works in co-op and on customer machines, and leaves alone a slot another player is working on.
 

@@ -52,3 +52,12 @@
 3. Hold a different motherboard model over a case with standoffs and no board: old standoffs out, new ones in.
 4. Remove mode, select a part: its screws come out; pull the part. Standoffs stay.
 5. Co-op as a client: the same, the host sees it.
+
+## Revision 1: as built, after review (2026-12-12)
+- `FastenerMask` has only `Missing`: unscrewing uses `GetFastenerProgress > 0`, which also catches half-turned
+  screws, so `Present` was dropped.
+- The interactor comes from `PlayerController.benchInteractor`; the gate times out after 5 s and is keyed on the
+  slot's own fastener mask (not `DocumentVersion`), and is reset when the bench holds another machine.
+- Slots are copied before the walk: on the host a request recomposes `Slots` at once.
+- Old standoffs only come out when every `ValidateMountingBoard` condition but the standoffs holds.
+- "Screws turned" counts screws whose state actually changed.

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BepInEx.Configuration;
 using HarmonyLib;
 using PcStore.Bench;
@@ -21,7 +22,8 @@ namespace PcStoreModMenu.AutoScrew
 
         private readonly ConfigEntry<bool> screwIn;
         private readonly ConfigEntry<bool> unscrew;
-        private readonly ActionGate gate = new ActionGate(RetrySeconds);
+        private readonly List<SlotInfo> slots = new List<SlotInfo>();
+        private readonly Dictionary<int, Request> awaiting = new Dictionary<int, Request>();
 
         private readonly AccessTools.FieldRef<PlayerController, BenchInteractor> benchOf;
         private readonly AccessTools.FieldRef<BenchInteractor, PcAssembly> assemblyOf;
@@ -31,12 +33,19 @@ namespace PcStoreModMenu.AutoScrew
         private readonly AccessTools.FieldRef<BenchInteractor, BenchInventory> inventoryOf;
         private readonly bool ready;
 
+        private ActionGate gate = new ActionGate(RetrySeconds);
+        private PcAssembly lastAssembly;
         private int screwsTurned;
 
         public AutoScrewFeature(ConfigFile config)
         {
             Enabled = config.Bind(Section, "Enabled", false, "Turn screws and standoffs at the PC bench for you.");
-            screwIn = config.Bind(Section, "ScrewIn", true, "Install mode: screw parts and motherboard standoffs in.");
+            screwIn = config.Bind(
+                Section,
+                "ScrewIn",
+                true,
+                "Install mode: screw parts and motherboard standoffs in."
+            );
             unscrew = config.Bind(Section, "Unscrew", true, "Remove mode: unscrew the part you select.");
 
             try
@@ -51,7 +60,7 @@ namespace PcStoreModMenu.AutoScrew
             }
             catch (Exception e)
             {
-                ModMenuPlugin.Log.LogWarning("Auto Screw: the game's bench code changed; the feature is off: " + e);
+                ModMenuPlugin.Log.LogWarning("Auto Screw: the game's bench code changed; it is off: " + e);
             }
         }
 
@@ -75,6 +84,8 @@ namespace PcStoreModMenu.AutoScrew
             var assembly = assemblyOf(bench);
             if (assembly == null || !assembly.IsDocumentReady || assembly.Runner == null) return;
 
+            Track(assembly);
+
             BenchMode mode = modeOf(bench);
             if (mode == BenchMode.Install && screwIn.Value)
             {
@@ -92,7 +103,7 @@ namespace PcStoreModMenu.AutoScrew
             sheet.Toggle("Screw parts and standoffs in", () => screwIn.Value, value => screwIn.Value = value);
             sheet.Toggle("Unscrew the selected part", () => unscrew.Value, value => unscrew.Value = value);
             sheet.Info("Screws turned", () => screwsTurned.ToString());
-            sheet.Hint("Auto screw status", StatusText, 120f);
+            sheet.Hint("Auto screw status", StatusText, 150f);
         }
 
         private string StatusText()
@@ -101,13 +112,19 @@ namespace PcStoreModMenu.AutoScrew
 
             return "Install mode: installed parts get their screws, and holding a motherboard fits its standoffs "
                 + "(a different model first takes the old standoffs out). Remove mode: the part you select loses "
-                + "its screws. Standoffs are never removed in Remove mode.";
+                + "its screws; Remove mode selects a lone closed side panel by itself, so it opens at once. "
+                + "Standoffs are never removed in Remove mode.";
         }
 
         private void ScrewIn(PcAssembly assembly, BenchInventory inventory)
         {
             var board = HeldMotherboard(assembly, inventory);
-            foreach (var slot in assembly.Slots)
+
+            // A request handled on this machine (host or solo) bumps the document version at once, and the next
+            // read of Slots recomposes the very list being walked.
+            slots.Clear();
+            slots.AddRange(assembly.Slots);
+            foreach (var slot in slots)
             {
                 if (assembly.GetInstalledPartId(slot.Id) != 0)
                 {
@@ -120,7 +137,8 @@ namespace PcStoreModMenu.AutoScrew
                     continue;
                 }
 
-                if (board == null || slot.Category != PartCategory.Motherboard || slot.PreFastenerCount <= 0) continue;
+                bool standoffSlot = slot.Category == PartCategory.Motherboard && slot.PreFastenerCount > 0;
+                if (board == null || !standoffSlot) continue;
 
                 PrepareStandoffs(assembly, slot, board);
             }
@@ -141,7 +159,7 @@ namespace PcStoreModMenu.AutoScrew
                 return;
             }
 
-            if (!FitRules.CheckFit(board, in slot, assembly, out _)) return;
+            if (!LayoutCanSwitch(assembly, slot, board)) return;
 
             for (int index = 0; index < slot.PreFastenerCount; index++)
             {
@@ -166,6 +184,17 @@ namespace PcStoreModMenu.AutoScrew
             }
         }
 
+        // The game's own conditions for switching the layout (ValidateMountingBoard), apart from the standoffs
+        // still in: otherwise the old standoffs would come out and nothing would replace them.
+        private static bool LayoutCanSwitch(PcAssembly assembly, SlotInfo slot, MotherboardDefinition board)
+        {
+            if (board.visualPrefab == null || board.mountingHoles == null) return false;
+            if (board.mountingHoles.Length < 1 || board.mountingHoles.Length > 16) return false;
+            if (!ReleaseRules.AllowsPart(assembly.WorkshopLedger, board)) return false;
+
+            return FitRules.CheckFit(board, in slot, assembly, out _);
+        }
+
         private static MotherboardDefinition HeldMotherboard(PcAssembly assembly, BenchInventory inventory)
         {
             if (inventory == null || !inventory.TryGetSelected(out var item)) return null;
@@ -174,16 +203,74 @@ namespace PcStoreModMenu.AutoScrew
             return assembly.Catalog.GetOrNull(item.PartId) as MotherboardDefinition;
         }
 
+        // Per-machine state; also counts the screws whose requests have actually landed.
+        private void Track(PcAssembly assembly)
+        {
+            if (assembly != lastAssembly)
+            {
+                lastAssembly = assembly;
+                gate = new ActionGate(RetrySeconds);
+                awaiting.Clear();
+                return;
+            }
+
+            List<int> landed = null;
+            foreach (var pair in awaiting)
+            {
+                var request = pair.Value;
+                float progress = assembly.GetFastenerProgress(request.SlotId, request.Index, request.Phase);
+                bool done = request.Fitted ? progress >= 1f : progress <= 0f;
+                if (!done) continue;
+
+                landed = landed ?? new List<int>();
+                landed.Add(pair.Key);
+            }
+
+            if (landed == null) return;
+
+            foreach (int key in landed)
+            {
+                awaiting.Remove(key);
+                screwsTurned++;
+            }
+        }
+
         private void Send(PcAssembly assembly, int slotId, int index, FastenerPhase phase, bool fitted)
         {
             int key = (slotId << 6) | ((int)phase << 5) | index;
-            float now = Time.unscaledTime;
-            if (!gate.CanAct(key, assembly.DocumentVersion, now)) return;
-            if (!assembly.ValidateFastener(slotId, index, phase, fitted, assembly.Runner.LocalPlayer, out _)) return;
 
-            gate.Sent(key, assembly.DocumentVersion, now);
+            // The slot's own mask, not the machine's version: another change replicating first must not let the
+            // same screw be sent twice, which the room owner would refuse with red text.
+            int state = phase == FastenerPhase.PreInstall
+                ? assembly.GetPreFastenerMask(slotId)
+                : assembly.GetFastenerMask(slotId);
+            float now = Time.unscaledTime;
+            if (!gate.CanAct(key, state, now)) return;
+            var me = assembly.Runner.LocalPlayer;
+            if (!assembly.ValidateFastener(slotId, index, phase, fitted, me, out _)) return;
+
+            gate.Sent(key, state, now);
+            awaiting[key] = new Request(slotId, index, phase, fitted);
             assembly.RequestSetFastener(slotId, index, phase, fitted);
-            screwsTurned++;
+        }
+
+        private readonly struct Request
+        {
+            public Request(int slotId, int index, FastenerPhase phase, bool fitted)
+            {
+                SlotId = slotId;
+                Index = index;
+                Phase = phase;
+                Fitted = fitted;
+            }
+
+            public int SlotId { get; }
+
+            public int Index { get; }
+
+            public FastenerPhase Phase { get; }
+
+            public bool Fitted { get; }
         }
     }
 }
